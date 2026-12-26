@@ -2,27 +2,16 @@
 //! detection pipeline on golden fixture images, checks that predicted text fields
 //! and buttons match expected bboxes within pixel tolerance.
 
-#[path = "../src/vision/metal_pipeline.rs"]
-#[allow(dead_code)]
-mod metal_pipeline;
-#[path = "../src/vision/ocr.rs"]
-mod ocr;
-#[path = "../src/vision/text_group.rs"]
-#[allow(dead_code)]
-mod text_group;
-#[path = "../src/vision/tokenize_boxes.rs"]
-#[allow(dead_code)]
-mod tokenize_boxes;
-#[path = "../src/trace.rs"]
-mod trace;
-
 use std::{fs, path::PathBuf};
 
 use desktop_core::protocol::Bounds;
+use desktopctld::vision::{
+    metal_pipeline, ocr,
+    text_group::{self, TextBox, group_words_into_lines, split_wide_textbox, tighten_to_content},
+    tokenize_boxes::{self, DetectedControl},
+};
 use image::ImageReader;
 use serde::Deserialize;
-use text_group::{TextBox, group_words_into_lines, split_wide_textbox, tighten_to_content};
-use tokenize_boxes::DetectedControl;
 
 /// Per-dimension pixel tolerance for bbox matching.
 const BBOX_TOLERANCE: f64 = 20.0;

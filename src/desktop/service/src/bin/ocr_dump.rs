@@ -1,12 +1,8 @@
 use std::path::PathBuf;
 
+use desktopctld::vision::ocr;
 use image::ImageReader;
 use serde_json::json;
-
-#[path = "../vision/ocr.rs"]
-mod ocr;
-#[path = "../trace.rs"]
-mod trace;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();

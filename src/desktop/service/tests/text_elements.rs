@@ -1,17 +1,4 @@
-#[path = "../src/vision/metal_pipeline.rs"]
-#[allow(dead_code)]
-mod metal_pipeline;
-#[path = "../src/vision/ocr.rs"]
-mod ocr;
-#[path = "../src/vision/text_group.rs"]
-#[allow(dead_code)]
-mod text_group;
-#[path = "../src/vision/tokenize_boxes.rs"]
-#[allow(dead_code)]
-mod tokenize_boxes;
-#[path = "../src/trace.rs"]
-mod trace;
-
+use desktopctld::vision::{metal_pipeline, ocr, text_group};
 use std::path::{Path, PathBuf};
 
 use image::ImageReader;

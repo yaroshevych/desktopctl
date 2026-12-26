@@ -20,7 +20,7 @@ const SPLIT_HGAP_FONT_RATIO: f64 = 1.2;
 
 /// Internal box representation that carries optional text through the pipeline.
 #[derive(Debug, Clone)]
-pub(crate) struct TextBox {
+pub struct TextBox {
     pub bounds: Bounds,
     pub text: String,
 }
@@ -107,7 +107,7 @@ enum SortOrder {
 }
 
 /// Build tightened word boxes from OCR output.
-pub(crate) fn build_words_from_ocr(texts: &[SnapshotText], frame: &ProcessedFrame) -> Vec<TextBox> {
+pub fn build_words_from_ocr(texts: &[SnapshotText], frame: &ProcessedFrame) -> Vec<TextBox> {
     texts
         .iter()
         .map(|t| TextBox::from_bounds_with_text(t.bounds.clone(), t.text.clone()))
@@ -120,7 +120,7 @@ pub(crate) fn build_words_from_ocr(texts: &[SnapshotText], frame: &ProcessedFram
 }
 
 /// Merge grouped paragraphs with standalone lines into final text fields.
-pub(crate) fn final_text_fields(lines: &[TextBox], paragraphs: &[TextBox]) -> Vec<TextBox> {
+pub fn final_text_fields(lines: &[TextBox], paragraphs: &[TextBox]) -> Vec<TextBox> {
     let mut out: Vec<TextBox> = paragraphs.to_vec();
 
     for line in lines {
@@ -168,7 +168,7 @@ fn overlap_area(a: &Bounds, b: &Bounds) -> f64 {
 /// Shrink bounds to the actual text content within the box.
 /// First tries text_mask (excludes UI borders like pills), then falls back to
 /// edge image for low-contrast text.
-pub(crate) fn tighten_to_content(bounds: &Bounds, frame: &ProcessedFrame) -> Bounds {
+pub fn tighten_to_content(bounds: &Bounds, frame: &ProcessedFrame) -> Bounds {
     tighten_to_content_with_min_ratio(bounds, frame, 0.5)
 }
 
@@ -321,7 +321,7 @@ fn tighten_with_edge(
 /// Split a TextBox at horizontal gaps in the grayscale image that are wider than
 /// the line height. This breaks apart OCR results like "Thesaurus Apple" where
 /// Vision merged two spatially separate words into one bounding box.
-pub(crate) fn split_wide_textbox(tb: TextBox, frame: &ProcessedFrame) -> Vec<TextBox> {
+pub fn split_wide_textbox(tb: TextBox, frame: &ProcessedFrame) -> Vec<TextBox> {
     let dbg = debug_enabled();
     let mut tb = tb;
     // Tighten first so split gating uses actual text dimensions, not padded OCR
@@ -732,7 +732,7 @@ pub(crate) fn split_wide_textbox(tb: TextBox, frame: &ProcessedFrame) -> Vec<Tex
 
 /// Group word boxes into text lines based on vertical overlap and horizontal proximity.
 /// All thresholds are relative to text height (font size proxy).
-pub(crate) fn group_words_into_lines(words: &[TextBox]) -> Vec<TextBox> {
+pub fn group_words_into_lines(words: &[TextBox]) -> Vec<TextBox> {
     let dbg = debug_enabled();
     if dbg {
         eprintln!("\n--- group_words_into_lines: {} words ---", words.len());
@@ -824,7 +824,7 @@ pub(crate) fn group_words_into_lines(words: &[TextBox]) -> Vec<TextBox> {
 
 /// Group text lines into paragraphs — lines with similar font size, small vertical
 /// gap relative to font size, and horizontal overlap or left-alignment.
-pub(crate) fn group_lines_into_paragraphs(lines: &[TextBox]) -> Vec<TextBox> {
+pub fn group_lines_into_paragraphs(lines: &[TextBox]) -> Vec<TextBox> {
     let dbg = debug_enabled();
     if dbg {
         eprintln!(

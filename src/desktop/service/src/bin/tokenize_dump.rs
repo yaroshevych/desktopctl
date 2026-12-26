@@ -1,25 +1,13 @@
 use std::path::PathBuf;
 
 use desktop_core::protocol::{Bounds, SnapshotText};
+use desktopctld::vision::{metal_pipeline, ocr, text_group, tokenize_boxes};
 use image::{Rgba, RgbaImage};
 use serde::Deserialize;
 use serde_json::json;
 
 // Dev-only threshold for external label files used by tokenize_dump batch runs.
 const TEXT_LABEL_CONFIDENCE_MIN: f32 = 0.50;
-
-#[path = "../vision/metal_pipeline.rs"]
-#[allow(dead_code)]
-mod metal_pipeline;
-#[path = "../vision/ocr.rs"]
-mod ocr;
-#[path = "../vision/text_group.rs"]
-#[allow(dead_code)]
-mod text_group;
-#[path = "../vision/tokenize_boxes.rs"]
-mod tokenize_boxes;
-#[path = "../trace.rs"]
-mod trace;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
