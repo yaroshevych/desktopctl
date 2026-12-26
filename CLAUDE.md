@@ -64,7 +64,7 @@ _Add your build and test commands here_
 
 ## Architecture Overview
 
-_Add a brief overview of your project architecture_
+See `AGENTS.md` for the crate and module map. Short version: `desktop-common` holds shared IPC, protocol, paths, and errors; `desktopctld` is the headless service with platform, vision, policy, journal, storage, and server modules exposed through a library target; `desktop-app` owns the menu bar app, launcher, agent runners, and settings UI; `desktopctl` is the stateless CLI client.
 
 ## Conventions & Patterns
 
