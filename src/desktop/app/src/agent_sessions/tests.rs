@@ -255,6 +255,26 @@ fn truncation_does_not_materialize_unbounded_input() {
 }
 
 #[test]
+fn flush_batches_multiple_dirty_session_records() {
+    let path = test_path("batch-records").join("sessions.json");
+    clean(&path);
+    let mut store = AgentSessionStore::new(&path);
+    let (first, _) = store
+        .create_running("first prompt", None, 100)
+        .expect("first session");
+    let (second, _) = store
+        .create_running("second prompt", None, 200)
+        .expect("second session");
+    store.flush().expect("flush batch");
+    let loaded = load_records(&path).expect("load records");
+    assert_eq!(loaded.len(), 2);
+    assert!(loaded.iter().any(|session| session.id == first));
+    assert!(loaded.iter().any(|session| session.id == second));
+    drop(store);
+    clean(&path);
+}
+
+#[test]
 fn concurrent_flush_barriers_persist_latest_coalesced_update() {
     let path = test_path("flush-barriers").join("sessions.json");
     let mut store = AgentSessionStore::new(&path);

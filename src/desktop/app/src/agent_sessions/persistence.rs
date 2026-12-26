@@ -83,9 +83,7 @@ impl Persistence {
                     } else if full_write || !records_dir(&path).join("manifest").exists() {
                         migrate_records(&path, &sessions)
                     } else {
-                        dirty
-                            .values()
-                            .try_for_each(|session| write_session_record(&path, session))
+                        write_session_records(&path, dirty.values())
                     };
                     if let Err(error) = &result {
                         eprintln!("agent session store persistence failed: {error}");
@@ -237,16 +235,43 @@ pub(crate) fn records_dir(path: &Path) -> PathBuf {
     path.with_extension("records")
 }
 
+pub(crate) fn write_session_records<'a>(
+    path: &Path,
+    sessions: impl IntoIterator<Item = &'a AgentSession>,
+) -> Result<(), SessionStoreError> {
+    let dir = records_dir(path);
+    let mut dir_ready = false;
+    let mut wrote_any = false;
+    for session in sessions {
+        if Uuid::parse_str(&session.id).is_err() {
+            return Err(SessionStoreError::Invalid("invalid session ID".into()));
+        }
+        if !dir_ready {
+            fs::create_dir_all(&dir)?;
+            set_private_permissions(&dir)?;
+            dir_ready = true;
+        }
+        write_session_record_in_dir(&dir, session)?;
+        wrote_any = true;
+    }
+    if wrote_any {
+        #[cfg(unix)]
+        fs::File::open(&dir)?.sync_all()?;
+    }
+    Ok(())
+}
+
 pub(crate) fn write_session_record(
     path: &Path,
     session: &AgentSession,
 ) -> Result<(), SessionStoreError> {
-    if Uuid::parse_str(&session.id).is_err() {
-        return Err(SessionStoreError::Invalid("invalid session ID".into()));
-    }
-    let dir = records_dir(path);
-    fs::create_dir_all(&dir)?;
-    set_private_permissions(&dir)?;
+    write_session_records(path, std::iter::once(session))
+}
+
+fn write_session_record_in_dir(
+    dir: &Path,
+    session: &AgentSession,
+) -> Result<(), SessionStoreError> {
     let bytes = serde_json::to_vec_pretty(session)?;
     let temp = dir.join(format!(
         ".{}.tmp-{}-{}",
@@ -264,8 +289,6 @@ pub(crate) fn write_session_record(
         file.write_all(&bytes)?;
         file.sync_all()?;
         fs::rename(&temp, target)?;
-        #[cfg(unix)]
-        fs::File::open(&dir)?.sync_all()?;
         Ok(())
     })();
     if result.is_err() {
@@ -281,9 +304,7 @@ pub(crate) fn migrate_records(
     let dir = records_dir(path);
     fs::create_dir_all(&dir)?;
     set_private_permissions(&dir)?;
-    for session in sessions {
-        write_session_record(path, session)?;
-    }
+    write_session_records(path, sessions.iter())?;
     let marker = dir.join("manifest");
     if !marker.exists() {
         let temp = dir.join(format!(
