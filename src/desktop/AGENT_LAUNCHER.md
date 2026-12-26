@@ -183,6 +183,9 @@ Standalone Swift model regression checks (deltas and snapshot coalescing):
 ```bash
 swiftc -D LAUNCHER_MODEL_TESTS -parse-as-library \
   src/desktop/app/ui-swift/LauncherTheme.swift \
+  src/desktop/app/ui-swift/LauncherModel.swift \
+  src/desktop/app/ui-swift/LauncherViews.swift \
+  src/desktop/app/ui-swift/LauncherActions.swift \
   src/desktop/app/ui-swift/LauncherBridge.swift \
   src/desktop/app/ui-swift/LauncherBridgeTests.swift \
   -o /tmp/desktopctl-launcher-model-tests

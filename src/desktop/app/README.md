@@ -12,9 +12,13 @@ SwiftUI/AppKit UI.
 - `src/launcher/` — agent launcher state, window/session control, Rust ↔ Swift
   launcher bridge.
 - `src/service_client.rs` — client for the `desktopctld` Unix-socket service.
-- `ui-swift/LauncherBridge.swift` — main launcher/session SwiftUI view and
-  exported bridge entry points. Session bubbles, launcher controls, and
-  keyboard-chip visibility live here.
+- `ui-swift/LauncherModel.swift` — launcher state, snapshot parsing, actions,
+  follow-up queueing, and model regression checks.
+- `ui-swift/LauncherViews.swift` — launcher and session SwiftUI views, prompt
+  field, and chip layout.
+- `ui-swift/LauncherActions.swift` — actions menu panel and menu key handling.
+- `ui-swift/LauncherBridge.swift` — exported C bridge entry points, completion
+  notifications, and settings observer.
 - `ui-swift/LauncherTheme.swift` — shared visual tokens and macOS colors.
 - `ui-swift/Models.swift` — Swift-side Codable UI models.
 - `ui-swift/DaemonIPC.swift` — Swift dialog/client IPC to `desktopctld`.
@@ -28,8 +32,9 @@ SwiftUI/AppKit UI.
 
 ## Build model
 
-`build.rs` compiles `LauncherTheme.swift` and `LauncherBridge.swift` into a
-static Swift library linked into the Rust app. Other Swift dialogs are compiled
+`build.rs` compiles `LauncherTheme.swift`, `LauncherModel.swift`,
+`LauncherViews.swift`, `LauncherActions.swift`, and `LauncherBridge.swift`
+into a static Swift library linked into the Rust app. Other Swift dialogs are compiled
 by the root `src/desktop/Justfile` into
 `dist/DesktopCtl.app/Contents/MacOS/desktopctl-dialogs`.
 

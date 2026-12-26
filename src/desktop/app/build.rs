@@ -8,6 +8,9 @@ fn main() {
     let manifest_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let sources = [
         manifest_dir.join("ui-swift/LauncherTheme.swift"),
+        manifest_dir.join("ui-swift/LauncherModel.swift"),
+        manifest_dir.join("ui-swift/LauncherViews.swift"),
+        manifest_dir.join("ui-swift/LauncherActions.swift"),
         manifest_dir.join("ui-swift/LauncherBridge.swift"),
     ];
     for source in &sources {
