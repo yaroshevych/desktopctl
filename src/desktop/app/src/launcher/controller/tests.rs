@@ -1,4 +1,3 @@
-
 use super::{
     CONTEXT_MAX_AGE_MS, MAX_CONTEXT_FILES, TerminalKind, cancel_all_in, ghostty_command,
     native_session_path_is_safe, posix_quote, prune_window_context, target_matches_window,
