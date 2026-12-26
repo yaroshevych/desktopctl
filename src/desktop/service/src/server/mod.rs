@@ -136,7 +136,7 @@ pub(crate) fn acquire_command_execution_slot(
         match lock.try_lock() {
             Ok(guard) => {
                 if logged_wait {
-                    trace::log(format!(
+                    trace::log(format_args!(
                         "client:command_slot_acquired request_id={} command={} queue_wait_ms={}",
                         request_id,
                         command_name,
@@ -151,7 +151,7 @@ pub(crate) fn acquire_command_execution_slot(
             Err(std::sync::TryLockError::WouldBlock) => {
                 if !logged_wait {
                     logged_wait = true;
-                    trace::log(format!(
+                    trace::log(format_args!(
                         "client:command_slot_wait request_id={} command={}",
                         request_id, command_name
                     ));

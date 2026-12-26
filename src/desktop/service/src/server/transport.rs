@@ -96,7 +96,7 @@ pub(crate) fn bind_listener() -> Result<IpcListener, AppError> {
             .map_err(|err| {
                 AppError::backend_unavailable(format!("set nonblocking failed: {err}"))
             })?;
-        trace::log(format!("listener:bound socket={}", path.display()));
+        trace::log(format_args!("listener:bound socket={}", path.display()));
         return Ok(listener);
     }
 
@@ -118,7 +118,7 @@ pub(crate) fn bind_listener() -> Result<IpcListener, AppError> {
             .map_err(|err| {
                 AppError::backend_unavailable(format!("set nonblocking failed: {err}"))
             })?;
-        trace::log(format!("listener:bound pipe={name_raw}"));
+        trace::log(format_args!("listener:bound pipe={name_raw}"));
         return Ok(listener);
     }
 
@@ -148,7 +148,7 @@ pub(crate) fn accept_loop(listener: IpcListener, config: DaemonConfig) -> Result
                 let active = match active {
                     Ok(active) => active,
                     Err(active) => {
-                        trace::log(format!(
+                        trace::log(format_args!(
                             "accept:client_rejected too_many_active_clients active={} max={}",
                             active, MAX_CONCURRENT_CLIENTS
                         ));
@@ -156,19 +156,19 @@ pub(crate) fn accept_loop(listener: IpcListener, config: DaemonConfig) -> Result
                     }
                 };
                 if let Err(err) = stream.set_nonblocking(false) {
-                    trace::log(format!(
+                    trace::log(format_args!(
                         "accept:set_blocking_failed active={} error={}",
                         active, err
                     ));
                     active_clients.fetch_sub(1, Ordering::SeqCst);
                     continue;
                 }
-                trace::log(format!("accept:client_connected active={active}"));
+                trace::log(format_args!("accept:client_connected active={active}"));
                 let active_clients = Arc::clone(&active_clients);
                 thread::spawn(move || {
                     if let Err(err) = handle_client(stream) {
                         eprintln!("daemon client error: {err}");
-                        trace::log(format!("client:error {err}"));
+                        trace::log(format_args!("client:error {err}"));
                     }
                     active_clients.fetch_sub(1, Ordering::SeqCst);
                 });
@@ -211,7 +211,7 @@ pub(crate) fn handle_client(mut stream: IpcStream) -> Result<(), AppError> {
     let request_id = request.request_id.clone();
     let command = request.command.clone();
     let command_name = command.name().to_string();
-    trace::log(format!(
+    trace::log(format_args!(
         "client:request_start request_id={} command={}",
         request_id, command_name
     ));
@@ -248,7 +248,7 @@ pub(crate) fn handle_client(mut stream: IpcStream) -> Result<(), AppError> {
         Ok(None)
     };
     if let Some(started) = menu_target_started {
-        trace::log(format!(
+        trace::log(format_args!(
             "client:menu_target_resolve request_id={} elapsed_ms={}",
             request_id,
             started.elapsed().as_millis()
@@ -258,19 +258,19 @@ pub(crate) fn handle_client(mut stream: IpcStream) -> Result<(), AppError> {
         request_context.menu_list_target = Some(target.clone());
     }
     let response = if let Some(err) = gui_ops_error {
-        trace::log(format!(
+        trace::log(format_args!(
             "client:gui_disabled_block request_id={} command={} msg={}",
             request_id, command_name, err.message
         ));
         ResponseEnvelope::from_error(request_id.clone(), command_name.clone(), err)
     } else if let Err(err) = menu_target_result {
-        trace::log(format!(
+        trace::log(format_args!(
             "client:menu_target_block request_id={} command={} msg={}",
             request_id, command_name, err.message
         ));
         ResponseEnvelope::from_error(request_id.clone(), command_name.clone(), err)
     } else if let Err(err) = enforce_frontmost_app_policy(&command, &request_context) {
-        trace::log(format!(
+        trace::log(format_args!(
             "client:policy_block request_id={} command={} msg={}",
             request_id, command_name, err.message
         ));
@@ -279,7 +279,7 @@ pub(crate) fn handle_client(mut stream: IpcStream) -> Result<(), AppError> {
         let runtime_state = platform_runtime::begin_command(&command, &request_context);
         let response = match acquire_command_execution_slot(&request_id, &command_name) {
             Ok(_slot) => {
-                trace::log(format!(
+                trace::log(format_args!(
                     "client:execute_start request_id={} command={}",
                     request_id, command_name
                 ));
@@ -294,7 +294,7 @@ pub(crate) fn handle_client(mut stream: IpcStream) -> Result<(), AppError> {
                     )
                 })) {
                     Ok(Ok(result)) => {
-                        trace::log(format!(
+                        trace::log(format_args!(
                             "client:execute_ok request_id={} command={} elapsed_ms={}",
                             request_id,
                             command_name,
@@ -303,7 +303,7 @@ pub(crate) fn handle_client(mut stream: IpcStream) -> Result<(), AppError> {
                         ResponseEnvelope::success(request_id.clone(), result)
                     }
                     Ok(Err(err)) => {
-                        trace::log(format!(
+                        trace::log(format_args!(
                             "client:execute_err request_id={} command={} elapsed_ms={} code={:?} msg={}",
                             request_id,
                             command_name,
@@ -321,7 +321,7 @@ pub(crate) fn handle_client(mut stream: IpcStream) -> Result<(), AppError> {
                         } else {
                             "non-string panic payload".to_string()
                         };
-                        trace::log(format!(
+                        trace::log(format_args!(
                             "client:execute_panic request_id={} command={} elapsed_ms={} msg={}",
                             request_id,
                             command_name,
@@ -336,7 +336,7 @@ pub(crate) fn handle_client(mut stream: IpcStream) -> Result<(), AppError> {
                 }
             }
             Err(err) => {
-                trace::log(format!(
+                trace::log(format_args!(
                     "client:queue_timeout request_id={} command={} msg={}",
                     request_id, command_name, err.message
                 ));
@@ -348,15 +348,15 @@ pub(crate) fn handle_client(mut stream: IpcStream) -> Result<(), AppError> {
     };
     if let Err(err) = recording::record_command(&request, &response) {
         eprintln!("recorder write failed: {err}");
-        trace::log(format!("client:record_err {err}"));
+        trace::log(format_args!("client:record_err {err}"));
     }
     if let Err(err) = request_store::record(&request, &response) {
-        trace::log(format!("client:request_store_err {err}"));
+        trace::log(format_args!("client:request_store_err {err}"));
     }
     trace::log("client:write_response_begin");
     write_framed_json(&mut stream, &response)?;
     trace::log("client:write_response_ok");
-    trace::log(format!(
+    trace::log(format_args!(
         "client:request_timing request_id={} command={} total_ms={}",
         request_id,
         command_name,

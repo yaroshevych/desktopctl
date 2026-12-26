@@ -139,7 +139,7 @@ pub fn apply(config: JournalConfig) -> Result<(), String> {
 pub fn start_from_disk() {
     let outcome = load_current_from_disk();
     if let Some(warning) = outcome.warning {
-        trace::log(format!("journal:config_warn {warning}"));
+        trace::log(format_args!("journal:config_warn {warning}"));
     }
     restart_from_current();
 }
@@ -168,14 +168,14 @@ fn restart_from_current() {
 }
 
 fn run_loop(config: JournalConfig, generation: u64) {
-    trace::log(format!(
+    trace::log(format_args!(
         "journal:start interval_seconds={} output_dir={}",
         config.interval_seconds,
         config.output_dir.display()
     ));
     while GENERATION.load(Ordering::SeqCst) == generation && current().enabled {
         if let Err(err) = write_journal_entry(&config.output_dir) {
-            trace::log(format!("journal:capture_err {err}"));
+            trace::log(format_args!("journal:capture_err {err}"));
         }
         let mut slept = 0;
         while slept < config.interval_seconds {
@@ -235,7 +235,7 @@ fn write_journal_entry(output_dir: &Path) -> Result<(), AppError> {
     fs::write(&path, markdown).map_err(|err| {
         AppError::internal(format!("write journal {} failed: {err}", path.display()))
     })?;
-    trace::log(format!("journal:capture_ok path={}", path.display()));
+    trace::log(format_args!("journal:capture_ok path={}", path.display()));
     Ok(())
 }
 

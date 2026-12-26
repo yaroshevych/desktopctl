@@ -88,14 +88,14 @@ pub(crate) fn verify_after_action(
         return Ok(None);
     }
 
-    trace::log(format!(
+    trace::log(format_args!(
         "background_input:verify_start action={} pid={} window_id={}",
         action, target.pid, target.window_id
     ));
     let before = VerificationSnapshot::capture(target);
     let dispatch = action_fn();
     if let Err(err) = dispatch {
-        trace::log(format!(
+        trace::log(format_args!(
             "background_input:verify_transport_failed action={} pid={} window_id={} err={}",
             action, target.pid, target.window_id, err
         ));
@@ -105,7 +105,7 @@ pub(crate) fn verify_after_action(
     std::thread::sleep(Duration::from_millis(settle_ms()));
     let after = VerificationSnapshot::capture(target);
     let verification = classify(action, before, after);
-    trace::log(format!(
+    trace::log(format_args!(
         "background_input:verify_done action={} pid={} window_id={} status={} reason={}",
         action,
         target.pid,
@@ -206,7 +206,7 @@ impl VerificationSnapshot {
         let semantic = match semantic_fingerprint(target) {
             Ok(snapshot) => Some(snapshot),
             Err(err) => {
-                trace::log(format!(
+                trace::log(format_args!(
                     "background_input:verify_semantic_warn pid={} window_id={} err={}",
                     target.pid, target.window_id, err
                 ));

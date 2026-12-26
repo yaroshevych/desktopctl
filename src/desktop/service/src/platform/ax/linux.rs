@@ -390,7 +390,7 @@ mod imp {
             .map(|(role, count)| format!("{role}:{count}"))
             .collect::<Vec<_>>()
             .join(",");
-        trace::log(format!(
+        trace::log(format_args!(
             "linux_ax:{label}:collected count={} with_text={} with_bounds={} roles=[{}]",
             elements.len(),
             with_text,
@@ -461,7 +461,7 @@ mod imp {
             trace::log("linux_ax:frontmost:no_active_window");
             return Ok(Vec::new());
         };
-        trace::log(format!(
+        trace::log(format_args!(
             "linux_ax:frontmost:active_window name=\"{}\"",
             object_name(bus, &win)
         ));
@@ -509,7 +509,7 @@ mod imp {
                 break;
             }
         }
-        trace::log(format!(
+        trace::log(format_args!(
             "linux_ax:window:resolve_app pid={pid} matched={} app_count={app_count} title=\"{}\"",
             target_app.is_some(),
             target_window_title.unwrap_or_default()
@@ -522,7 +522,7 @@ mod imp {
                 None => return Ok(Vec::new()),
             },
         };
-        trace::log(format!(
+        trace::log(format_args!(
             "linux_ax:window:candidate_windows count={}",
             windows.len()
         ));
@@ -531,7 +531,7 @@ mod imp {
             trace::log("linux_ax:window:no_selected_window");
             return Ok(Vec::new());
         };
-        trace::log(format!(
+        trace::log(format_args!(
             "linux_ax:window:selected name=\"{}\"",
             object_name(bus, &win)
         ));

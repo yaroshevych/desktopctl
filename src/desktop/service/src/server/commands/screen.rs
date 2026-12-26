@@ -234,7 +234,7 @@ fn capture_screenshot_response(
     } else {
         None
     };
-    trace::log(format!(
+    trace::log(format_args!(
         "execute:screen_capture:ok snapshot_id={} event_count={}",
         capture.snapshot.snapshot_id,
         capture.event_ids.len()
@@ -428,7 +428,7 @@ pub(crate) fn tokenize(
                                     "active_window_tokenize:speculative_start source=prefetched",
                                 );
                             }
-                            Err(err) => trace::log(format!(
+                            Err(err) => trace::log(format_args!(
                                 "active_window_tokenize:speculative_skip {}",
                                 err.message
                             )),
@@ -508,7 +508,7 @@ pub(crate) fn tokenize(
                                 }
                             }
                             Ok(Err(err)) => {
-                                trace::log(format!(
+                                trace::log(format_args!(
                                     "active_window_tokenize:speculative_error fallback={}",
                                     err
                                 ));
@@ -704,7 +704,7 @@ pub(crate) fn tokenize(
     if let Some(path_raw) = overlay_out_path {
         let overlay_path = PathBuf::from(path_raw);
         vision::pipeline::write_tokenize_overlay(&payload, &overlay_path)?;
-        trace::log(format!(
+        trace::log(format_args!(
             "execute:screen_tokenize:overlay_ok path={}",
             overlay_path.display()
         ));
@@ -712,14 +712,16 @@ pub(crate) fn tokenize(
     }
     if overlay_token_updates_enabled {
         if let Err(err) = overlay_bridge::update_from_tokenize(&payload) {
-            trace::log(format!("execute:screen_tokenize:overlay_update_warn {err}"));
+            trace::log(format_args!(
+                "execute:screen_tokenize:overlay_update_warn {err}"
+            ));
         }
         stage_done!("overlay_update");
     } else {
         trace::log("execute:screen_tokenize:overlay_update_skipped transient_privacy");
     }
     for window in &mut payload.windows {
-        trace::log(format!(
+        trace::log(format_args!(
             "screen_tokenize:url_probe window={} metadata={}",
             window.id,
             if window
@@ -738,14 +740,14 @@ pub(crate) fn tokenize(
             .is_none_or(|url| url.trim().is_empty())
         {
             if let Some((source, url)) = infer_document_url_from_elements(&window.elements) {
-                trace::log(format!(
+                trace::log(format_args!(
                     "screen_tokenize:url_probe window={} source={source} result=present length={}",
                     window.id,
                     url.len()
                 ));
                 window.document_url = Some(url);
             } else {
-                trace::log(format!(
+                trace::log(format_args!(
                     "screen_tokenize:url_probe window={} source=elements result=empty",
                     window.id
                 ));
@@ -760,7 +762,7 @@ pub(crate) fn tokenize(
         }
     }
     let element_count: usize = payload.windows.iter().map(|w| w.elements.len()).sum();
-    trace::log(format!(
+    trace::log(format_args!(
         "execute:screen_tokenize:ok snapshot_id={} elements={}",
         payload.snapshot_id, element_count
     ));
@@ -812,7 +814,7 @@ pub(crate) fn tokenize(
         .collect::<Vec<_>>()
         .join(" ");
     let total_ms = total_started.elapsed().as_millis();
-    trace::log(format!(
+    trace::log(format_args!(
         "execute:screen_tokenize:timing total_ms={} {}",
         total_ms, timing_breakdown
     ));
@@ -880,25 +882,25 @@ fn current_selected_text_for_payload(
     if let Some(pid) = target_pid {
         match platform::ax::selected_text_for_pid(pid) {
             Ok(Some(text)) if !text.trim().is_empty() => {
-                trace::log(format!(
+                trace::log(format_args!(
                     "screen_tokenize:selected_text_probe source=target_pid pid={pid} result=present length={}",
                     text.len()
                 ));
                 return Some(text.trim().to_string());
             }
-            Ok(Some(_)) => trace::log(format!(
+            Ok(Some(_)) => trace::log(format_args!(
                 "screen_tokenize:selected_text_probe source=target_pid pid={pid} result=empty"
             )),
-            Ok(None) => trace::log(format!(
+            Ok(None) => trace::log(format_args!(
                 "screen_tokenize:selected_text_probe source=target_pid pid={pid} result=none"
             )),
-            Err(error) => trace::log(format!(
+            Err(error) => trace::log(format_args!(
                 "screen_tokenize:selected_text_probe source=target_pid pid={pid} result=error error={error}"
             )),
         }
 
         if platform::ax::frontmost_app_pid() == Some(pid) {
-            trace::log(format!(
+            trace::log(format_args!(
                 "screen_tokenize:selected_text_probe source=frontmost result=skipped_same_pid pid={pid}"
             ));
             return None;
@@ -915,7 +917,7 @@ fn current_selected_text_for_payload(
             return None;
         }
         Err(error) => {
-            trace::log(format!(
+            trace::log(format_args!(
                 "screen_tokenize:selected_text_probe source=frontmost result=error error={error}"
             ));
             return None;
@@ -928,7 +930,7 @@ fn current_selected_text_for_payload(
     }
     match platform::ax::focused_frontmost_selected_text() {
         Ok(Some(text)) if !text.trim().is_empty() => {
-            trace::log(format!(
+            trace::log(format_args!(
                 "screen_tokenize:selected_text_probe source=frontmost result=present length={}",
                 text.len()
             ));
@@ -943,7 +945,7 @@ fn current_selected_text_for_payload(
             None
         }
         Err(error) => {
-            trace::log(format!(
+            trace::log(format_args!(
                 "screen_tokenize:selected_text_probe source=frontmost result=error error={error}"
             ));
             None

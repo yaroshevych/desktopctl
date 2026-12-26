@@ -35,10 +35,10 @@ pub(super) fn bootstrap_overlay_glow() {
             (overlay::WatchMode::DesktopMode, None)
         };
         if let Err(err) = overlay::watch_mode_changed(mode, bounds) {
-            trace::log(format!("overlay:bootstrap mode_warn {err}"));
+            trace::log(format_args!("overlay:bootstrap mode_warn {err}"));
         }
         if let Err(err) = overlay::confidence_changed(1.0) {
-            trace::log(format!("overlay:bootstrap confidence_warn {err}"));
+            trace::log(format_args!("overlay:bootstrap confidence_warn {err}"));
         }
     }
 }
@@ -207,7 +207,7 @@ fn maybe_start_privacy_overlay(command: &Command, context: &RequestContext) -> b
                     if let Err(err) =
                         overlay::watch_mode_changed(overlay::WatchMode::DesktopMode, None)
                     {
-                        trace::log(format!(
+                        trace::log(format_args!(
                             "overlay:privacy_auto_start mode_warn command={} err={err}",
                             command.name()
                         ));
@@ -223,7 +223,7 @@ fn maybe_start_privacy_overlay(command: &Command, context: &RequestContext) -> b
                                 (overlay::WatchMode::DesktopMode, None)
                             };
                         if let Err(err) = overlay::watch_mode_changed(mode, bounds) {
-                            trace::log(format!(
+                            trace::log(format_args!(
                                 "overlay:privacy_auto_start mode_warn command={} err={err}",
                                 command_name
                             ));
@@ -236,21 +236,21 @@ fn maybe_start_privacy_overlay(command: &Command, context: &RequestContext) -> b
                         (overlay::WatchMode::DesktopMode, None)
                     };
                     if let Err(err) = overlay::watch_mode_changed(mode, bounds) {
-                        trace::log(format!(
+                        trace::log(format_args!(
                             "overlay:privacy_auto_start mode_warn command={} err={err}",
                             command.name()
                         ));
                     }
                 }
             }
-            trace::log(format!(
+            trace::log(format_args!(
                 "overlay:privacy_auto_start command={} started={started}",
                 command.name()
             ));
             started
         }
         Err(err) => {
-            trace::log(format!(
+            trace::log(format_args!(
                 "overlay:privacy_auto_start_warn command={} err={err}",
                 command.name()
             ));
@@ -282,10 +282,10 @@ fn schedule_transient_overlay_stop() {
                     if stopped {
                         super::PRIVACY_OVERLAY_ACTIVE.store(false, Ordering::SeqCst);
                     }
-                    trace::log(format!("overlay:privacy_auto_stop stopped={stopped}"));
+                    trace::log(format_args!("overlay:privacy_auto_stop stopped={stopped}"));
                     return;
                 }
-                Err(err) => trace::log(format!("overlay:privacy_auto_stop_warn {err}")),
+                Err(err) => trace::log(format_args!("overlay:privacy_auto_stop_warn {err}")),
             }
         }
     });

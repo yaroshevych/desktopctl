@@ -90,7 +90,7 @@ pub(crate) fn sync_native_session(session_id: String, generation: u64) {
                     ) {
                         Ok(changed) => changed,
                         Err(error) => {
-                            trace::log(format!("agent_launcher:native_sync_error {error}"));
+                            trace::log(format_args!("agent_launcher:native_sync_error {error}"));
                             false
                         }
                     }
@@ -105,7 +105,7 @@ pub(crate) fn sync_native_session(session_id: String, generation: u64) {
                 if let Some(mut state) = lock_state() {
                     state.native_sync_inflight.remove(&session_id);
                 }
-                trace::log(format!("agent_launcher:native_read_error {error}"));
+                trace::log(format_args!("agent_launcher:native_read_error {error}"));
             }
         }
     });

@@ -132,7 +132,9 @@ pub fn initialize(
         })?
         .ensure_agent_support()
         .map_err(|error| {
-            trace::log(format!("agent_launcher:shared_agent_support_error {error}"));
+            trace::log(format_args!(
+                "agent_launcher:shared_agent_support_error {error}"
+            ));
             desktop_core::error::AppError::backend_unavailable(format!(
                 "unable to initialize shared agent instructions and skills: {error}"
             ))
@@ -143,14 +145,14 @@ pub fn initialize(
     if agent_support.obsidian_skill_created {
         trace::log("agent_launcher:builtin_skill_installed skill=obsidian");
     }
-    trace::log(format!(
+    trace::log(format_args!(
         "agent_launcher:shared_agent_support_ready agent={} skills={}",
         agent_support.agent_dir.display(),
         agent_support.skills_dir.display()
     ));
     let (store, warning) = AgentSessionStore::load_or_empty_at(path, unix_now_ms());
     if let Some(warning) = warning {
-        trace::log(format!("agent_launcher:store_warning {warning}"));
+        trace::log(format_args!("agent_launcher:store_warning {warning}"));
     }
     let (render_keyboard_shortcuts, use_native_notifications, open_shortcut, agent, terminal) =
         launcher_settings_from(startup_settings);
@@ -205,7 +207,9 @@ pub fn initialize(
                 for id in idle_sessions {
                     if let Ok(workspace) = paths.ensure_agent_workspace_dir(&id) {
                         if let Err(error) = prune_window_context(&workspace, unix_now_ms(), 0) {
-                            trace::log(format!("agent_launcher:context_cleanup_error {error}"));
+                            trace::log(format_args!(
+                                "agent_launcher:context_cleanup_error {error}"
+                            ));
                         }
                     }
                 }
@@ -261,7 +265,7 @@ pub fn toggle() {
     // the service here: this path runs on AppKit's main thread.
     let target_hint = crate::runtime::macos::frontmost_application_pid();
     timing.mark("frontmost_app_captured", format!("pid={:?}", target_hint));
-    trace::agent_context(format!("toggle frontmost_pid={:?}", target_hint,));
+    trace::agent_context(format_args!("toggle frontmost_pid={:?}", target_hint,));
     let generation = if let Some(mut state) = lock_state() {
         state.launch_generation = state.launch_generation.wrapping_add(1);
         state.pending_target = None;
@@ -281,7 +285,7 @@ pub fn toggle() {
         trace::agent_context("toggle no frontmost app; launcher shown without bound window");
         return;
     };
-    trace::agent_context(format!(
+    trace::agent_context(format_args!(
         "toggle resolving target generation={} pid={}",
         generation, pid
     ));
@@ -315,8 +319,10 @@ pub fn toggle() {
             Err(error) => timing.mark("target_resolution_error", format!("error={error}")),
         }
         if let Err(error) = &prepared {
-            trace::agent_context(format!("target resolution failed pid={pid}: {error}"));
-            trace::log(format!("agent_launcher:target_resolution_error {error}"));
+            trace::agent_context(format_args!("target resolution failed pid={pid}: {error}"));
+            trace::log(format_args!(
+                "agent_launcher:target_resolution_error {error}"
+            ));
         }
         if let Some(preparation) = preparation {
             let (lock, wake) = &*preparation;
@@ -421,7 +427,7 @@ pub(crate) fn start_new(prompt: String, share_context: bool, read_only: bool) {
         ) {
             Ok((session_id, request_id)) => Some((session_id, request_id, target, agent)),
             Err(error) => {
-                trace::log(format!("agent_launcher:create_error {error}"));
+                trace::log(format_args!("agent_launcher:create_error {error}"));
                 None
             }
         }
@@ -437,7 +443,7 @@ pub(crate) fn start_new(prompt: String, share_context: bool, read_only: bool) {
                 prompt.len()
             ),
         );
-        trace::agent_context(format!(
+        trace::agent_context(format_args!(
             "new_request session={} share_context={} read_only={} target={}",
             session_id,
             share_context,
@@ -452,7 +458,7 @@ pub(crate) fn start_new(prompt: String, share_context: bool, read_only: bool) {
         let workspace = match session_workspace(&session_id) {
             Ok(workspace) => workspace,
             Err(error) => {
-                trace::log(format!("agent_launcher:workspace_error {error}"));
+                trace::log(format_args!("agent_launcher:workspace_error {error}"));
                 fail_request(&session_id, &request_id, error);
                 return;
             }
@@ -476,7 +482,7 @@ pub(crate) fn start_new(prompt: String, share_context: bool, read_only: bool) {
 pub(crate) fn follow_up(session_id: String, prompt: String, share_context: bool, read_only: bool) {
     let request = lock_state().and_then(|mut state| {
         if state.cancellations.contains_key(&session_id) {
-            trace::log(format!(
+            trace::log(format_args!(
                 "agent_launcher:follow_up_busy_cleanup session={session_id}"
             ));
             return None;
@@ -489,7 +495,7 @@ pub(crate) fn follow_up(session_id: String, prompt: String, share_context: bool,
         {
             Ok(request_id) => Some((request_id, session)),
             Err(error) => {
-                trace::log(format!("agent_launcher:follow_up_error {error}"));
+                trace::log(format_args!("agent_launcher:follow_up_error {error}"));
                 None
             }
         }
@@ -504,7 +510,7 @@ pub(crate) fn follow_up(session_id: String, prompt: String, share_context: bool,
                 prompt.len()
             ),
         );
-        trace::agent_context(format!(
+        trace::agent_context(format_args!(
             "follow_up session={} share_context={} read_only={} stored_target={}",
             session_id,
             share_context,
@@ -518,7 +524,7 @@ pub(crate) fn follow_up(session_id: String, prompt: String, share_context: bool,
         let workspace = match session_workspace(&session.id) {
             Ok(workspace) => workspace,
             Err(error) => {
-                trace::log(format!("agent_launcher:workspace_error {error}"));
+                trace::log(format_args!("agent_launcher:workspace_error {error}"));
                 fail_request(&session.id, &request_id, error);
                 return;
             }
@@ -549,7 +555,7 @@ pub(crate) fn follow_up(session_id: String, prompt: String, share_context: bool,
 pub(crate) fn open_session(session_id: String) {
     if let Some(mut state) = lock_state() {
         if let Err(error) = state.store.mark_visited(&session_id, unix_now_ms()) {
-            trace::log(format!("agent_launcher:visit_error {error}"));
+            trace::log(format_args!("agent_launcher:visit_error {error}"));
             return;
         }
         state.open_session = Some(session_id.clone());

@@ -119,7 +119,7 @@ fn remap_observe_ocr_ids_to_tokenize_ids(
     let payload = match vision::pipeline::tokenize_window(window_meta) {
         Ok(payload) => payload,
         Err(err) => {
-            trace::log(format!(
+            trace::log(format_args!(
                 "observe:id_remap:tokenize_window_warn {}",
                 err.message
             ));

@@ -1,12 +1,9 @@
 use std::{
     ffi::{CStr, CString, c_char, c_int, c_void},
-    fs::OpenOptions,
-    io::Write,
-    path::PathBuf,
     process::Command,
     sync::OnceLock,
     thread,
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::Duration,
 };
 
 #[cfg(target_os = "macos")]
@@ -1450,41 +1447,5 @@ fn ax_is_process_trusted() -> bool {
 }
 
 fn trace_mouse(message: impl AsRef<str>) {
-    let trace_enabled = std::env::var("DESKTOPCTL_TRACE")
-        .ok()
-        .map(|v| {
-            let lowered = v.trim().to_ascii_lowercase();
-            lowered == "1" || lowered == "true" || lowered == "yes" || lowered == "on"
-        })
-        .unwrap_or(false);
-    let has_custom_path = std::env::var("DESKTOPCTL_TRACE_PATH")
-        .ok()
-        .map(|v| !v.trim().is_empty())
-        .unwrap_or(false);
-    if !trace_enabled && !has_custom_path {
-        return;
-    }
-
-    let ts = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis())
-        .unwrap_or(0);
-    let pid = std::process::id();
-    let tid = format!("{:?}", std::thread::current().id());
-    let line = format!("{ts} pid={pid} tid={tid} {}\n", message.as_ref());
-
-    let path = std::env::var("DESKTOPCTL_TRACE_PATH")
-        .ok()
-        .filter(|p| !p.trim().is_empty())
-        .map(PathBuf::from)
-        .or_else(|| {
-            let paths = desktop_core::paths::AppPaths::resolve().ok()?;
-            paths.ensure_logs_dir().ok()?;
-            Some(paths.daemon_log_file())
-        });
-    if let Some(path) = path {
-        if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
-            let _ = file.write_all(line.as_bytes());
-        }
-    }
+    crate::trace::log(message.as_ref());
 }

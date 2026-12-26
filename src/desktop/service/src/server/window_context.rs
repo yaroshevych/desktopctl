@@ -483,7 +483,7 @@ pub(super) fn backfill_tokenize_window_positions(
         }
     }
     if filled > 0 {
-        trace::log(format!(
+        trace::log(format_args!(
             "screen_tokenize:backfill_os_bounds filled={} bounds=({:.1},{:.1},{:.1},{:.1})",
             filled, bounds.x, bounds.y, bounds.width, bounds.height
         ));

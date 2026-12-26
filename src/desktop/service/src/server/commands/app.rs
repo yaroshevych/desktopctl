@@ -47,25 +47,25 @@ fn select_app_window_id(
 }
 
 pub(crate) fn hide(name: String) -> Result<Value, AppError> {
-    trace::log(format!("app_hide:start name={name}"));
+    trace::log(format_args!("app_hide:start name={name}"));
     let state = platform::apps::hide_application(&name)?;
-    trace::log(format!("app_hide:ok name={name} state={state}"));
+    trace::log(format_args!("app_hide:ok name={name} state={state}"));
     Ok(json!({ "app": name, "state": state }))
 }
 
 pub(crate) fn show(name: String) -> Result<Value, AppError> {
-    trace::log(format!("app_show:start name={name}"));
+    trace::log(format_args!("app_show:start name={name}"));
     platform::apps::show_application(&name)?;
-    trace::log(format!("app_show:ok name={name}"));
+    trace::log(format_args!("app_show:ok name={name}"));
     let window_id = try_resolve_window_id_for_app(&name, true);
     Ok(json!({ "app": name, "state": "shown", "window_id": window_id }))
 }
 
 pub(crate) fn isolate(name: String) -> Result<Value, AppError> {
-    trace::log(format!("app_isolate:start name={name}"));
+    trace::log(format_args!("app_isolate:start name={name}"));
     let hidden = platform::apps::isolate_application(&name)?;
     let _ = super::super::wait_for_open_app(&name, 6_000);
-    trace::log(format!("app_isolate:ok name={name} hidden={hidden}"));
+    trace::log(format_args!("app_isolate:ok name={name} hidden={hidden}"));
     let window_id = try_resolve_window_id_for_app(&name, true);
     Ok(json!({ "app": name, "state": "isolated", "hidden_apps": hidden, "window_id": window_id }))
 }

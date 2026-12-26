@@ -27,7 +27,7 @@ where
     FSend: FnMut(&RequestEnvelope) -> Result<ResponseEnvelope, AppError>,
     FLaunch: FnMut() -> Result<(), AppError>,
 {
-    trace_log(format!(
+    trace_log(format_args!(
         "send:attempt_initial request_id={} command={}",
         request.request_id,
         request.command.name()
@@ -43,7 +43,7 @@ where
             retry_request(request, &mut send)
         }
         Err(err) => {
-            trace_log(format!(
+            trace_log(format_args!(
                 "send:initial_err code={:?} msg={}",
                 err.code, err.message
             ));
@@ -66,14 +66,14 @@ where
         attempt += 1;
         match send(request) {
             Ok(response) => {
-                trace_log(format!("retry:ok attempt={attempt}"));
+                trace_log(format_args!("retry:ok attempt={attempt}"));
                 return Ok(response);
             }
             Err(err)
                 if err.code == ErrorCode::DaemonNotRunning
                     || err.code == ErrorCode::BackendUnavailable =>
             {
-                trace_log(format!(
+                trace_log(format_args!(
                     "retry:transient attempt={} code={:?} msg={}",
                     attempt, err.code, err.message
                 ));
@@ -81,7 +81,7 @@ where
                 thread::sleep(Duration::from_millis(150));
             }
             Err(err) => {
-                trace_log(format!(
+                trace_log(format_args!(
                     "retry:non_transient attempt={} code={:?} msg={}",
                     attempt, err.code, err.message
                 ));
@@ -104,7 +104,7 @@ fn launch_daemon() -> Result<(), AppError> {
     if let Some(app_path) = discover_daemon_app_path() {
         let autostart_mode =
             std::env::var("DESKTOPCTL_AUTOSTART_MODE").unwrap_or_else(|_| "resident".to_string());
-        trace_log(format!(
+        trace_log(format_args!(
             "launch:app_path={} mode={}",
             app_path.display(),
             autostart_mode
@@ -122,7 +122,7 @@ fn launch_daemon() -> Result<(), AppError> {
             trace_log("launch:app_ok");
             return Ok(());
         }
-        trace_log(format!("launch:app_failed status={status}"));
+        trace_log(format_args!("launch:app_failed status={status}"));
     }
 
     if let Some(daemon_bin) = discover_daemon_binary_path() {
@@ -146,7 +146,7 @@ fn launch_daemon() -> Result<(), AppError> {
 }
 
 fn launch_daemon_binary(daemon_bin: &Path) -> Result<(), AppError> {
-    trace_log(format!("launch:daemon_bin={}", daemon_bin.display()));
+    trace_log(format_args!("launch:daemon_bin={}", daemon_bin.display()));
     let mut cmd = ProcessCommand::new(daemon_bin);
     cmd.arg("--on-demand");
     configure_daemon_spawn(&mut cmd);
@@ -232,19 +232,40 @@ pub(crate) fn next_request_id() -> String {
     uuid::Uuid::now_v7().to_string()
 }
 
-pub(crate) fn trace_log(message: impl AsRef<str>) {
-    let trace_enabled = std::env::var("DESKTOPCTL_CLI_TRACE")
-        .ok()
-        .map(|v| {
-            let lowered = v.trim().to_ascii_lowercase();
-            lowered == "1" || lowered == "true" || lowered == "yes" || lowered == "on"
-        })
-        .unwrap_or(false);
-    let has_custom_path = std::env::var("DESKTOPCTL_CLI_TRACE_PATH")
-        .ok()
-        .map(|v| !v.trim().is_empty())
-        .unwrap_or(false);
-    if !trace_enabled && !has_custom_path {
+pub(crate) fn trace_log(message: impl std::fmt::Display) {
+    struct TraceConfig {
+        enabled: bool,
+        path: Option<std::path::PathBuf>,
+    }
+    static CONFIG: std::sync::OnceLock<TraceConfig> = std::sync::OnceLock::new();
+    static WRITER: std::sync::OnceLock<std::sync::Mutex<Option<std::fs::File>>> =
+        std::sync::OnceLock::new();
+    let config = CONFIG.get_or_init(|| {
+        let flag = std::env::var("DESKTOPCTL_CLI_TRACE")
+            .ok()
+            .is_some_and(|value| {
+                matches!(
+                    value.trim().to_ascii_lowercase().as_str(),
+                    "1" | "true" | "yes" | "on"
+                )
+            });
+        let custom_path = std::env::var("DESKTOPCTL_CLI_TRACE_PATH")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .map(std::path::PathBuf::from);
+        let enabled = flag || custom_path.is_some();
+        let path = if enabled {
+            custom_path.or_else(|| {
+                let paths = desktop_core::paths::AppPaths::resolve().ok()?;
+                paths.ensure_logs_dir().ok()?;
+                Some(paths.logs_dir().join("desktopctl-cli.log"))
+            })
+        } else {
+            None
+        };
+        TraceConfig { enabled, path }
+    });
+    if !config.enabled {
         return;
     }
 
@@ -254,20 +275,18 @@ pub(crate) fn trace_log(message: impl AsRef<str>) {
         .unwrap_or(0);
     let pid = std::process::id();
     let tid = format!("{:?}", std::thread::current().id());
-    let line = format!("{ts} pid={pid} tid={tid} {}\n", message.as_ref());
-    let path = std::env::var("DESKTOPCTL_CLI_TRACE_PATH")
-        .ok()
-        .filter(|p| !p.trim().is_empty())
-        .map(std::path::PathBuf::from)
-        .or_else(|| {
-            let paths = desktop_core::paths::AppPaths::resolve().ok()?;
-            paths.ensure_logs_dir().ok()?;
-            Some(paths.logs_dir().join("desktopctl-cli.log"))
-        });
-    if let Some(path) = path {
-        if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
-            let _ = file.write_all(line.as_bytes());
+    let line = format!("{ts} pid={pid} tid={tid} {message}\n");
+    let writer = WRITER.get_or_init(|| std::sync::Mutex::new(None));
+    let mut guard = writer
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if guard.is_none() {
+        if let Some(path) = config.path.as_deref() {
+            *guard = OpenOptions::new().create(true).append(true).open(path).ok();
         }
+    }
+    if let Some(file) = guard.as_mut() {
+        let _ = file.write_all(line.as_bytes());
     }
 }
 

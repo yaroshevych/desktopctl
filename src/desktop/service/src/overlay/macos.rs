@@ -183,7 +183,7 @@ pub fn start_overlay() -> Result<bool, AppError> {
     trace::log("overlay:start requested");
     if let Err(err) = run_on_main_sync(start_overlay_on_main) {
         OVERLAY_ACTIVE.store(false, Ordering::SeqCst);
-        trace::log(format!("overlay:start failed {err}"));
+        trace::log(format_args!("overlay:start failed {err}"));
         return Err(err);
     }
     start_glow_loop();
@@ -260,7 +260,7 @@ pub fn update_from_tokenize(payload: &TokenizePayload) -> Result<(), AppError> {
     }
 
     let rects = overlay_rects_from_payload(payload);
-    trace::log(format!(
+    trace::log(format_args!(
         "overlay:update windows={} rects={}",
         payload.windows.len(),
         rects.len()
@@ -445,7 +445,7 @@ fn apply_overlay_update_on_main(rects: Vec<OverlayRect>) {
         }
 
         content.setNeedsDisplay(true);
-        trace::log(format!("overlay:apply_on_main drawn={drawn}"));
+        trace::log(format_args!("overlay:apply_on_main drawn={drawn}"));
     });
 }
 

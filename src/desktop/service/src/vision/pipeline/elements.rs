@@ -40,7 +40,7 @@ pub(crate) fn build_window_elements(
             append_offscreen_ax_elements(&mut elements, &ax_elements, &meta.bounds);
         }
     }
-    trace::log(format!(
+    trace::log(format_args!(
         "pipeline:tokenize:ax_metrics seen={} added={} replaced={} dropped_bounds={} text_filled={}",
         ax_metrics.ax_seen,
         ax_metrics.ax_added,
@@ -195,7 +195,7 @@ pub(crate) fn detect_ax_elements(
     };
     let result = match (meta.pid, meta.native_window_id) {
         (Some(pid), Some(native_window_id)) => {
-            trace::log(format!(
+            trace::log(format_args!(
                 "pipeline:tokenize:ax_collect mode=pid_native pid={pid} native_window_id={native_window_id} app={} title=\"{}\" id={}",
                 meta.app.as_deref().unwrap_or_default(),
                 meta.title,
@@ -211,7 +211,7 @@ pub(crate) fn detect_ax_elements(
         }
         #[cfg(target_os = "linux")]
         (Some(pid), None) => {
-            trace::log(format!(
+            trace::log(format_args!(
                 "pipeline:tokenize:ax_collect mode=linux_pid_title pid={pid} app={} title=\"{}\" id={}",
                 meta.app.as_deref().unwrap_or_default(),
                 meta.title,
@@ -227,7 +227,7 @@ pub(crate) fn detect_ax_elements(
         }
         #[cfg(not(target_os = "linux"))]
         (Some(pid), None) => {
-            trace::log(format!(
+            trace::log(format_args!(
                 "pipeline:tokenize:ax_skip reason=target_window_missing_native_id pid={pid} app={} title=\"{}\" id={}",
                 meta.app.as_deref().unwrap_or_default(),
                 meta.title,
@@ -236,7 +236,7 @@ pub(crate) fn detect_ax_elements(
             return Vec::new();
         }
         (None, Some(native_window_id)) => {
-            trace::log(format!(
+            trace::log(format_args!(
                 "pipeline:tokenize:ax_skip reason=background_window_missing_pid window_id={native_window_id} app={} title=\"{}\" id={}",
                 meta.app.as_deref().unwrap_or_default(),
                 meta.title,
@@ -248,14 +248,14 @@ pub(crate) fn detect_ax_elements(
     };
     match result {
         Ok(items) => {
-            trace::log(format!(
+            trace::log(format_args!(
                 "pipeline:tokenize:ax_collect_ok {}",
                 summarize_ax_elements(&items)
             ));
             items
         }
         Err(err) => {
-            trace::log(format!("pipeline:tokenize:ax_warn {err}"));
+            trace::log(format_args!("pipeline:tokenize:ax_warn {err}"));
             Vec::new()
         }
     }

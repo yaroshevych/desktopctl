@@ -49,7 +49,7 @@ pub fn capture_screen_png(out_path: Option<PathBuf>) -> Result<CapturedImage, Ap
         let logical_h = bounds.size.height.max(0.0) as u32;
         if logical_w > 0 && logical_h > 0 && image.width() > logical_w && image.height() > logical_h
         {
-            trace::log(format!(
+            trace::log(format_args!(
                 "capture:screen_png:downscale_to_logical from={}x{} to={}x{}",
                 image.width(),
                 image.height(),
@@ -89,7 +89,7 @@ pub fn capture_screen_png(out_path: Option<PathBuf>) -> Result<CapturedImage, Ap
                 })?
                 .to_rgba8(),
             Ok(Err(err)) => {
-                trace::log(format!(
+                trace::log(format_args!(
                     "capture:screen_png:sck_error fallback=coregraphics err={}",
                     err.message
                 ));
@@ -105,7 +105,7 @@ pub fn capture_screen_png(out_path: Option<PathBuf>) -> Result<CapturedImage, Ap
                 } else {
                     "non-string panic payload".to_string()
                 };
-                trace::log(format!(
+                trace::log(format_args!(
                     "capture:screen_png:sck_panic fallback=coregraphics panic={panic_message}"
                 ));
                 let image = capture_with_coregraphics(&display)?;
@@ -119,7 +119,7 @@ pub fn capture_screen_png(out_path: Option<PathBuf>) -> Result<CapturedImage, Ap
         save_capture_png(&image, &target_path)?;
         image
     };
-    trace::log(format!(
+    trace::log(format_args!(
         "capture:screen_png:ok path={}",
         target_path.display()
     ));
@@ -145,18 +145,22 @@ pub(crate) fn capture_window_png(
     window_id: u32,
     logical_bounds: Option<&Bounds>,
 ) -> Result<CapturedImage, AppError> {
-    trace::log(format!("capture:window_png:start window_id={window_id}"));
+    trace::log(format_args!(
+        "capture:window_png:start window_id={window_id}"
+    ));
     if screencapturekit_window_api_available() {
         let sck_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             capture_window_with_screencapturekit(window_id, logical_bounds, out_path.clone())
         }));
         match sck_result {
             Ok(Ok(capture)) => {
-                trace::log(format!("capture:window_png:sck_ok window_id={window_id}"));
+                trace::log(format_args!(
+                    "capture:window_png:sck_ok window_id={window_id}"
+                ));
                 return Ok(capture);
             }
             Ok(Err(err)) => {
-                trace::log(format!(
+                trace::log(format_args!(
                     "capture:window_png:sck_error fallback=coregraphics window_id={} err={}",
                     window_id, err.message
                 ));
@@ -169,7 +173,7 @@ pub(crate) fn capture_window_png(
                 } else {
                     "non-string panic payload".to_string()
                 };
-                trace::log(format!(
+                trace::log(format_args!(
                     "capture:window_png:sck_panic fallback=coregraphics window_id={window_id} panic={panic_message}"
                 ));
             }
@@ -202,7 +206,7 @@ pub(crate) fn capture_window_png(
     };
     let scale = infer_window_capture_scale(image.width(), image.height(), logical_bounds);
 
-    trace::log(format!(
+    trace::log(format_args!(
         "capture:window_png:ok window_id={} path={} size={}x{} scale={:.3}",
         window_id,
         image_path

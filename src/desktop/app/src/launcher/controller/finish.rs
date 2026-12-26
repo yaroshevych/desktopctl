@@ -15,13 +15,13 @@ pub(crate) fn finish_run(
             set_running(!state.cancellations.is_empty());
         }
         refresh();
-        trace::log(format!(
+        trace::log(format_args!(
             "agent_launcher:late_runner_outcome session={} outcome={}",
             session_id,
             if result.is_ok() { "ok" } else { "error" }
         ));
         if let Err(error) = result {
-            trace::log(format!(
+            trace::log(format_args!(
                 "agent_launcher:cleanup_error session={session_id} error={error}"
             ));
         }
@@ -69,7 +69,7 @@ pub(crate) fn finish_run(
                             .store
                             .fail_request(session_id, request_id, &message, unix_now_ms())
                     {
-                        trace::log(format!(
+                        trace::log(format_args!(
                             "agent_launcher:native_session_failure_persist_error {store_error}"
                         ));
                     }
@@ -83,7 +83,7 @@ pub(crate) fn finish_run(
                         native_path,
                         native_cwd,
                     ) {
-                        trace::log(format!("agent_launcher:native_session_error {error}"));
+                        trace::log(format_args!("agent_launcher:native_session_error {error}"));
                     }
                     if let Err(error) = state.store.complete_request_in_memory(
                         session_id,
@@ -91,7 +91,7 @@ pub(crate) fn finish_run(
                         &result.final_answer,
                         unix_now_ms(),
                     ) {
-                        trace::log(format!("agent_launcher:complete_error {error}"));
+                        trace::log(format_args!("agent_launcher:complete_error {error}"));
                     } else if let Some(session) = state.store.get(session_id) {
                         timing.mark(
                             "session_completed_in_memory",
@@ -138,7 +138,7 @@ pub(crate) fn finish_run(
     if save_after_refresh {
         if let Some(mut state) = lock_state() {
             if let Err(error) = state.store.persist_session(session_id) {
-                trace::log(format!("agent_launcher:complete_save_error {error}"));
+                trace::log(format_args!("agent_launcher:complete_save_error {error}"));
             } else {
                 timing.mark("session_persisted", format!("session={session_id}"));
             }

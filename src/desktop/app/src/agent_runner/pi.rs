@@ -91,7 +91,7 @@ impl PiRunner {
         // Keep workspace bootstrap in the system prompt so it does not become
         // part of the user's persisted conversation history.
         args.push(OsString::from(&request.prompt));
-        crate::trace::agent_context(format!(
+        crate::trace::agent_context(format_args!(
             "pi_args target_arg={} window_context_arg={} append_system_prompts={} session_arg={} prompt_bytes={}",
             request
                 .target_window

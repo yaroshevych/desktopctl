@@ -135,7 +135,7 @@ pub(crate) fn run() -> Result<(), AppError> {
         if event.id == toggle_cli_gui_ops_id {
             let disabled = !server::gui_ops_disabled();
             server::set_gui_ops_disabled(disabled);
-            trace::log(format!("menu:toggle_cli_gui_ops disabled={disabled}"));
+            trace::log(format_args!("menu:toggle_cli_gui_ops disabled={disabled}"));
             return;
         }
         if event.id == journal_id {

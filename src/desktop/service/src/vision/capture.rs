@@ -276,7 +276,7 @@ pub fn capture_screen_png(out_path: Option<PathBuf>) -> Result<CapturedImage, Ap
     let session = crate::platform::linux::portal::start_screencast()?;
     crate::trace::log("linux_capture:screen:capture_one_start");
     let frame = crate::platform::linux::capture::capture_one(&session)?;
-    crate::trace::log(format!(
+    crate::trace::log(format_args!(
         "linux_capture:screen:capture_one_done width={} height={}",
         frame.width, frame.height
     ));

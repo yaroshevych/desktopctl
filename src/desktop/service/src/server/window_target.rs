@@ -47,7 +47,7 @@ pub(crate) fn resolve_frontmost_snapshot() -> FrontmostSnapshot {
         (Some(direct), Some(listed))
             if is_tiny_window_bounds(&direct) && !is_tiny_window_bounds(&listed) =>
         {
-            trace::log(format!(
+            trace::log(format_args!(
                 "frontmost_window_bounds:replace_tiny_direct direct=({:.1},{:.1},{:.1},{:.1}) listed=({:.1},{:.1},{:.1},{:.1})",
                 direct.x,
                 direct.y,
@@ -64,7 +64,7 @@ pub(crate) fn resolve_frontmost_snapshot() -> FrontmostSnapshot {
             if !is_tiny_window_bounds(&listed)
                 && window_area(&listed) > window_area(&direct).saturating_mul(4) =>
         {
-            trace::log(format!(
+            trace::log(format_args!(
                 "frontmost_window_bounds:replace_small_direct direct=({:.1},{:.1},{:.1},{:.1}) listed=({:.1},{:.1},{:.1},{:.1})",
                 direct.x,
                 direct.y,

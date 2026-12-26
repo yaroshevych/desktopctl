@@ -1,6 +1,8 @@
 use std::{
-    fs::OpenOptions,
+    fmt::Display,
+    fs::{File, OpenOptions},
     io::Write,
+    path::PathBuf,
     sync::{
         Arc, Mutex, OnceLock,
         atomic::{AtomicU64, Ordering},
@@ -20,6 +22,57 @@ pub(crate) struct E2eTiming {
 
 static NEXT_E2E_ID: AtomicU64 = AtomicU64::new(1);
 static ACTIVE_LAUNCHER_TIMING: OnceLock<Mutex<Option<Arc<E2eTiming>>>> = OnceLock::new();
+static TRACE_CONFIG: OnceLock<TraceConfig> = OnceLock::new();
+static TRACE_WRITER: OnceLock<Mutex<Option<File>>> = OnceLock::new();
+
+struct TraceConfig {
+    log_enabled: bool,
+    agent_context_enabled: bool,
+    path: Option<PathBuf>,
+}
+
+fn flag_enabled(value: Option<&str>) -> bool {
+    matches!(
+        value
+            .map(|value| value.trim().to_ascii_lowercase())
+            .as_deref(),
+        Some("1" | "true" | "yes" | "on")
+    )
+}
+
+fn load_config() -> TraceConfig {
+    let log_enabled = flag_enabled(std::env::var("DESKTOPCTL_TRACE").ok().as_deref())
+        || std::env::var("DESKTOPCTL_TRACE_PATH")
+            .ok()
+            .is_some_and(|value| !value.trim().is_empty());
+    let agent_context_enabled = flag_enabled(
+        std::env::var("DESKTOPCTL_AGENT_CONTEXT_TRACE")
+            .ok()
+            .as_deref(),
+    );
+    let path = if log_enabled || agent_context_enabled {
+        std::env::var("DESKTOPCTL_TRACE_PATH")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .map(PathBuf::from)
+            .or_else(|| {
+                let paths = desktop_core::paths::AppPaths::resolve().ok()?;
+                paths.ensure_logs_dir().ok()?;
+                Some(paths.daemon_log_file())
+            })
+    } else {
+        None
+    };
+    TraceConfig {
+        log_enabled,
+        agent_context_enabled,
+        path,
+    }
+}
+
+fn config() -> &'static TraceConfig {
+    TRACE_CONFIG.get_or_init(load_config)
+}
 
 impl E2eTiming {
     pub(crate) fn new(kind: &str) -> Arc<Self> {
@@ -27,17 +80,19 @@ impl E2eTiming {
             id: NEXT_E2E_ID.fetch_add(1, Ordering::Relaxed),
             started: Instant::now(),
         });
-        timing.mark("start", format!("kind={kind}"));
+        timing.mark("start", format_args!("kind={kind}"));
         timing
     }
 
-    pub(crate) fn mark(&self, event: &str, details: impl AsRef<str>) {
-        log(format!(
-            "e2e id={} elapsed_ms={} event={} {}",
+    pub(crate) fn mark(&self, event: &str, details: impl Display) {
+        if !enabled() {
+            return;
+        }
+        log(format_args!(
+            "e2e id={} elapsed_ms={} event={} {details}",
             self.id,
             self.started.elapsed().as_millis(),
-            event,
-            details.as_ref()
+            event
         ));
     }
 }
@@ -64,6 +119,7 @@ pub(crate) fn take_launcher_timing() -> Option<Arc<E2eTiming>> {
 }
 
 fn write_line(message: &str) {
+    let config = config();
     let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|value| value.as_millis())
@@ -73,27 +129,25 @@ fn write_line(message: &str) {
         std::process::id(),
         std::thread::current().id(),
     );
-    let path = std::env::var("DESKTOPCTL_TRACE_PATH")
-        .ok()
-        .filter(|value| !value.trim().is_empty())
-        .map(std::path::PathBuf::from)
-        .or_else(|| {
-            let paths = desktop_core::paths::AppPaths::resolve().ok()?;
-            paths.ensure_logs_dir().ok()?;
-            Some(paths.daemon_log_file())
-        });
-    if let Some(path) = path {
-        if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
-            let _ = file.write_all(line.as_bytes());
+    let writer = TRACE_WRITER.get_or_init(|| Mutex::new(None));
+    let mut guard = writer
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if guard.is_none() {
+        if let Some(path) = config.path.as_deref() {
+            *guard = OpenOptions::new().create(true).append(true).open(path).ok();
         }
+    }
+    if let Some(file) = guard.as_mut() {
+        let _ = file.write_all(line.as_bytes());
     }
 }
 
-pub fn log(message: impl AsRef<str>) {
+pub fn log(message: impl Display) {
     if !enabled() {
         return;
     }
-    write_line(message.as_ref());
+    write_line(&message.to_string());
 }
 
 /// Default-on, low-volume diagnostics for Hermes idle review. These omit
@@ -146,9 +200,35 @@ fn hermes_review_enabled_value(value: Option<&str>) -> bool {
     })
 }
 
+pub(crate) fn enabled() -> bool {
+    config().log_enabled
+}
+
+/// Opt-in diagnostics for the launcher-to-Pi DesktopCtl context handoff.
+///
+/// Enable with `DESKTOPCTL_AGENT_CONTEXT_TRACE=1`; output uses
+/// `DESKTOPCTL_TRACE_PATH` when provided, otherwise the normal DesktopCtl log.
+pub fn agent_context(message: impl Display) {
+    if !config().agent_context_enabled {
+        return;
+    }
+    write_line(&format!("agent_context: {message}"));
+}
+
 #[cfg(test)]
 mod tests {
-    use super::hermes_review_enabled_value;
+    use super::{flag_enabled, hermes_review_enabled_value};
+
+    #[test]
+    fn trace_flags_accept_standard_truthy_values() {
+        assert!(!flag_enabled(None));
+        assert!(!flag_enabled(Some("0")));
+        assert!(!flag_enabled(Some("false")));
+        assert!(flag_enabled(Some("1")));
+        assert!(flag_enabled(Some("TRUE")));
+        assert!(flag_enabled(Some(" yes ")));
+        assert!(flag_enabled(Some("on")));
+    }
 
     #[test]
     fn hermes_review_logging_requires_explicit_opt_in() {
@@ -157,27 +237,5 @@ mod tests {
         assert!(!hermes_review_enabled_value(Some("false")));
         assert!(hermes_review_enabled_value(Some("1")));
         assert!(hermes_review_enabled_value(Some("TRUE")));
-    }
-}
-
-pub(crate) fn enabled() -> bool {
-    std::env::var("DESKTOPCTL_TRACE")
-        .ok()
-        .is_some_and(|value| matches!(value.trim(), "1" | "true" | "yes" | "on"))
-        || std::env::var("DESKTOPCTL_TRACE_PATH")
-            .ok()
-            .is_some_and(|value| !value.trim().is_empty())
-}
-
-/// Opt-in diagnostics for the launcher-to-Pi DesktopCtl context handoff.
-///
-/// Enable with `DESKTOPCTL_AGENT_CONTEXT_TRACE=1`; output uses
-/// `DESKTOPCTL_TRACE_PATH` when provided, otherwise the normal DesktopCtl log.
-pub fn agent_context(message: impl AsRef<str>) {
-    let enabled = std::env::var("DESKTOPCTL_AGENT_CONTEXT_TRACE")
-        .ok()
-        .is_some_and(|value| matches!(value.trim(), "1" | "true" | "yes" | "on"));
-    if enabled {
-        write_line(&format!("agent_context: {}", message.as_ref()));
     }
 }

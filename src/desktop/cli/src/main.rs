@@ -80,7 +80,7 @@ fn run(args: &[String], request_id: &str, options: CliOptions) -> Result<i32, Ap
     let mut request = RequestEnvelope::new(request_id.to_string(), command)
         .with_background_input(options.background);
     request.options.human = options.human;
-    trace_log(format!(
+    trace_log(format_args!(
         "run:request_start request_id={} command={}",
         request.request_id,
         request.command.name()
@@ -112,7 +112,7 @@ fn run(args: &[String], request_id: &str, options: CliOptions) -> Result<i32, Ap
     }
     let render_print_elapsed_ms = render_started.elapsed().as_millis();
     let total_elapsed_ms = run_started.elapsed().as_millis();
-    trace_log(format!(
+    trace_log(format_args!(
         "run:request_timing request_id={} command={} total_ms={} send_ms={} render_print_ms={}",
         request.request_id,
         request.command.name(),

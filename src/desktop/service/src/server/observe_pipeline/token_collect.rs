@@ -18,7 +18,7 @@ pub(super) fn observe_tokens_for_regions(
         let selected_region_indices =
             prioritize_observe_regions_for_ocr(regions, OBSERVE_MAX_OCR_REGIONS);
         if selected_region_indices.len() < regions.len() {
-            trace::log(format!(
+            trace::log(format_args!(
                 "observe:ocr region_cap applied selected={} total={} max={}",
                 selected_region_indices.len(),
                 regions.len(),
@@ -117,7 +117,7 @@ pub(super) fn observe_tokens_for_regions(
         }
     }
     let ocr_elapsed = ocr_started.elapsed().as_millis() as u64;
-    trace::log(format!(
+    trace::log(format_args!(
         "observe:ocr elapsed_ms={} regions={} tokens={} details={}",
         ocr_elapsed,
         regions.len(),
@@ -153,7 +153,7 @@ pub(super) fn observe_tokens_for_regions(
     }
     let ax_elapsed = ax_started.elapsed().as_millis() as u64;
     let total_elapsed = observe_started.elapsed().as_millis() as u64;
-    trace::log(format!(
+    trace::log(format_args!(
         "observe:tokens elapsed_ms={} ocr_ms={} ax_ms={} total_tokens={} ax_count={}",
         total_elapsed,
         ocr_elapsed,
@@ -286,7 +286,7 @@ fn dump_observe_region_screenshot(
     {
         Ok(path) => path,
         Err(err) => {
-            trace::log(format!("observe:dump mkdir_failed err={err}"));
+            trace::log(format_args!("observe:dump mkdir_failed err={err}"));
             return;
         }
     };
@@ -305,7 +305,7 @@ fn dump_observe_region_screenshot(
     );
     let out_path = dir.join(file_name);
     if let Err(err) = image.save_with_format(&out_path, ImageFormat::Png) {
-        trace::log(format!(
+        trace::log(format_args!(
             "observe:dump write_failed path={} err={err}",
             out_path.display()
         ));

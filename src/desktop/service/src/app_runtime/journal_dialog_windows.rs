@@ -8,7 +8,7 @@ use crate::{
 pub fn show() {
     std::thread::spawn(|| {
         if let Err(err) = show_blocking() {
-            trace::log(format!("journal:windows_dialog_err {err}"));
+            trace::log(format_args!("journal:windows_dialog_err {err}"));
         }
     });
 }

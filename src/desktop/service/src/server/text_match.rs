@@ -45,9 +45,9 @@ pub(super) fn select_text_candidate(
         })
         .collect::<Vec<_>>()
         .join(" | ");
-    trace::log(format!("select_text_candidate:ranked {ranked}"));
+    trace::log(format_args!("select_text_candidate:ranked {ranked}"));
     if candidates.len() > 1 && (candidates[0].0 - candidates[1].0).abs() < 0.05 {
-        trace::log(format!(
+        trace::log(format_args!(
             "select_text_candidate:ambiguous query=\"{}\" top_delta={:.3}",
             compact_for_log(query),
             (candidates[0].0 - candidates[1].0).abs()
@@ -58,7 +58,7 @@ pub(super) fn select_text_candidate(
     }
     let best = candidates.remove(0).1;
     if best.confidence < 0.25 {
-        trace::log(format!(
+        trace::log(format_args!(
             "select_text_candidate:low_confidence query=\"{}\" conf={:.3} text=\"{}\"",
             compact_for_log(query),
             best.confidence,
@@ -68,7 +68,7 @@ pub(super) fn select_text_candidate(
             "match confidence too low for \"{query}\""
         )));
     }
-    trace::log(format!(
+    trace::log(format_args!(
         "select_text_candidate:best query=\"{}\" score_conf={:.3} text=\"{}\" bounds=({:.1},{:.1},{:.1},{:.1})",
         compact_for_log(query),
         best.confidence,
@@ -115,13 +115,13 @@ pub(super) fn trace_ranked_candidates(
     query: &str,
     candidates: &[(f32, desktop_core::protocol::SnapshotText)],
 ) {
-    trace::log(format!(
+    trace::log(format_args!(
         "select_text_candidate:start query=\"{}\" matches={}",
         compact_for_log(query),
         candidates.len()
     ));
     if candidates.is_empty() {
-        trace::log(format!(
+        trace::log(format_args!(
             "select_text_candidate:not_found query=\"{}\"",
             compact_for_log(query)
         ));

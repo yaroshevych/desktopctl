@@ -51,7 +51,7 @@ pub(super) fn write_capture_overlay(
                 overlay_path.display()
             ))
         })?;
-    trace::log(format!(
+    trace::log(format_args!(
         "screen_capture_overlay:ok snapshot_id={} path={}",
         capture.snapshot.snapshot_id,
         overlay_path.display()

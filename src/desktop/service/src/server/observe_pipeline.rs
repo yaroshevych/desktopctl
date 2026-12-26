@@ -181,7 +181,7 @@ pub(super) fn observe_after_action(
                 origin_bounds,
             );
             let settle_ms = start.elapsed().as_millis() as u64;
-            trace::log(format!(
+            trace::log(format_args!(
                 "observe:settle outcome=timeout settle_ms={} samples={} diff_ms_total={} regions={}",
                 settle_ms,
                 sample_count,
@@ -267,7 +267,7 @@ pub(super) fn observe_after_action(
                     origin_bounds,
                 );
                 let settle_ms = start.elapsed().as_millis() as u64;
-                trace::log(format!(
+                trace::log(format_args!(
                     "observe:settle outcome=first_change settle_ms={} samples={} diff_ms_total={} regions={}",
                     settle_ms,
                     sample_count,
@@ -319,7 +319,7 @@ pub(super) fn observe_after_action(
                     origin_bounds,
                 );
                 let settle_ms = start.elapsed().as_millis() as u64;
-                trace::log(format!(
+                trace::log(format_args!(
                     "observe:settle outcome=settled settle_ms={} samples={} diff_ms_total={} regions={}",
                     settle_ms,
                     sample_count,
@@ -346,7 +346,7 @@ pub(super) fn observe_after_action(
                     "removed": [],
                     "changed": []
                 });
-                trace::log(format!(
+                trace::log(format_args!(
                     "observe:settle outcome=no_change settle_ms={} samples={} diff_ms_total={} regions={}",
                     elapsed_ms,
                     sample_count,

@@ -91,14 +91,14 @@ impl ServiceClient {
         let request_started = Instant::now();
         let request_id = request.request_id.clone();
         let command_name = request.command.name().to_string();
-        crate::trace::log(format!(
+        crate::trace::log(format_args!(
             "service_client:request_start request_id={} command={}",
             request_id, command_name
         ));
         let response = match send(&request) {
             Ok(response) => response,
             Err(error) => {
-                crate::trace::log(format!(
+                crate::trace::log(format_args!(
                     "service_client:request_error request_id={} command={} elapsed_ms={} code={:?} msg={}",
                     request_id,
                     command_name,
@@ -111,7 +111,7 @@ impl ServiceClient {
         };
         match response {
             ResponseEnvelope::Success(response) => {
-                crate::trace::log(format!(
+                crate::trace::log(format_args!(
                     "service_client:request_done request_id={} command={} status=ok elapsed_ms={}",
                     request_id,
                     command_name,
@@ -120,7 +120,7 @@ impl ServiceClient {
                 Ok(response.result)
             }
             ResponseEnvelope::Error(response) => {
-                crate::trace::log(format!(
+                crate::trace::log(format_args!(
                     "service_client:request_done request_id={} command={} status=service_error elapsed_ms={} code={:?}",
                     request_id,
                     command_name,

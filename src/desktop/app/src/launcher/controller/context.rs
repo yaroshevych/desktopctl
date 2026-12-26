@@ -5,7 +5,7 @@ pub(crate) fn session_workspace(session_id: &str) -> Result<PathBuf, String> {
         .map_err(|error| format!("unable to resolve DesktopCtl data root: {error}"))?
         .ensure_agent_workspace_dir(session_id)
         .map_err(|error| format!("unable to create workspace for session {session_id}: {error}"))?;
-    trace::log(format!(
+    trace::log(format_args!(
         "agent_launcher:workspace_shared_links_ready session={} workspace={}",
         session_id,
         workspace.display()
@@ -20,7 +20,7 @@ pub(crate) fn fail_request(session_id: &str, request_id: &str, error: String) {
                 .store
                 .fail_request(session_id, request_id, &error, unix_now_ms())
         {
-            trace::log(format!(
+            trace::log(format_args!(
                 "agent_launcher:workspace_failure_persist_error {store_error}"
             ));
         }
@@ -44,7 +44,7 @@ pub(crate) fn persist_native_session_identity(
         if native_session_path_is_safe(&path, workspace).is_ok() {
             Some(path.to_string_lossy().into_owned())
         } else {
-            trace::log(format!(
+            trace::log(format_args!(
                 "agent_launcher:native_session_path_unavailable session={session_id} path={}",
                 path.display()
             ));
@@ -62,7 +62,7 @@ pub(crate) fn persist_native_session_identity(
             native.cwd.map(|path| path.to_string_lossy().into_owned()),
         )
     {
-        trace::log(format!(
+        trace::log(format_args!(
             "agent_launcher:native_session_identity_error session={session_id} error={error}"
         ));
     }
@@ -131,14 +131,17 @@ pub(crate) fn window_context_for_target(
         "window_capture_start",
         format!("target={}", target_log_label(target)),
     );
-    trace::agent_context(format!("window_context start {}", target_log_label(target)));
+    trace::agent_context(format_args!(
+        "window_context start {}",
+        target_log_label(target)
+    ));
     let client = crate::service_client::ServiceClient;
     let active_window_id = target
         .window_ref
         .clone()
         .or_else(|| target.native_id.clone())
         .ok_or_else(|| "target window has no stable ID".to_string())?;
-    trace::agent_context(format!(
+    trace::agent_context(format_args!(
         "window_context tokenize_start active_window_id={active_window_id} native_id={}",
         target.native_id.as_deref().unwrap_or("unknown")
     ));
@@ -167,7 +170,7 @@ pub(crate) fn window_context_for_target(
                 format!("target tokenization failed: {}", error.message)
             };
             timing.mark("window_capture_error", format!("error={message}"));
-            trace::agent_context(format!("window_context tokenize_failed: {message}"));
+            trace::agent_context(format_args!("window_context tokenize_failed: {message}"));
             message
         })?;
     timing.mark(
@@ -183,7 +186,7 @@ pub(crate) fn window_context_for_target(
                 .sum::<usize>()
         ),
     );
-    trace::agent_context(format!(
+    trace::agent_context(format_args!(
         "window_context tokenize_ok snapshot_id={} windows={} elements={} truncated={}",
         tokenized.snapshot_id,
         tokenized.windows.len(),
@@ -201,7 +204,7 @@ pub(crate) fn window_context_for_target(
         "window_capture_markdown_ready",
         format!("bytes={}", tokenized_markdown.len()),
     );
-    trace::agent_context(format!(
+    trace::agent_context(format_args!(
         "window_context markdown_ready bytes={} captured_at_ms={captured_at_ms}",
         tokenized_markdown.len()
     ));
@@ -255,7 +258,7 @@ pub(crate) fn write_window_context(
     let file_name = timestamped_context_file_name(id, context.captured_at_ms, sequence);
     let path = workspace.join(&file_name);
     let temporary = workspace.join(format!(".{file_name}.tmp-{}", std::process::id()));
-    trace::agent_context(format!(
+    trace::agent_context(format_args!(
         "context_file write_start path={} bytes={}",
         path.display(),
         context.tokenized_markdown.len()
@@ -282,9 +285,15 @@ pub(crate) fn write_window_context(
     })();
     if result.is_err() {
         let _ = fs::remove_file(&temporary);
-        trace::agent_context(format!("context_file write_failed path={}", path.display()));
+        trace::agent_context(format_args!(
+            "context_file write_failed path={}",
+            path.display()
+        ));
     } else {
-        trace::agent_context(format!("context_file write_ok path={}", path.display()));
+        trace::agent_context(format_args!(
+            "context_file write_ok path={}",
+            path.display()
+        ));
     }
     result.map(|()| file_name)
 }

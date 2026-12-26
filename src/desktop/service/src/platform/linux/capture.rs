@@ -53,7 +53,9 @@ pub fn capture_one(session: &ScreenCastSession) -> Result<CapturedFrame, AppErro
     crate::trace::log("linux_pipewire:capture_one:start");
     let node_id = session.primary_node_id()?;
     let fd = session.pipewire_fd_cloned()?;
-    crate::trace::log(format!("linux_pipewire:capture_one:node node_id={node_id}"));
+    crate::trace::log(format_args!(
+        "linux_pipewire:capture_one:node node_id={node_id}"
+    ));
 
     pw::init();
 

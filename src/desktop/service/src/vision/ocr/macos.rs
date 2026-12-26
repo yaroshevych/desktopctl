@@ -25,7 +25,7 @@ use crate::trace;
 pub fn recognize_text(image: &RgbaImage) -> Result<Vec<SnapshotText>, AppError> {
     let width = image.width();
     let height = image.height();
-    trace::log(format!("ocr:start size={}x{}", width, height));
+    trace::log(format_args!("ocr:start size={}x{}", width, height));
 
     let preprocessed = preprocess_for_ocr(image);
     let prepared = preprocessed.as_image();
@@ -50,7 +50,7 @@ pub fn recognize_text(image: &RgbaImage) -> Result<Vec<SnapshotText>, AppError> 
     let request_obj: &VNRequest = request.as_super().as_super();
     let requests = NSArray::from_slice(&[request_obj]);
     handler.performRequests_error(&requests).map_err(|err| {
-        trace::log(format!(
+        trace::log(format_args!(
             "ocr:perform_failed {}",
             err.localizedDescription().to_string()
         ));
@@ -83,7 +83,7 @@ pub fn recognize_text(image: &RgbaImage) -> Result<Vec<SnapshotText>, AppError> 
         }
     }
 
-    trace::log(format!("ocr:ok texts={}", texts.len()));
+    trace::log(format_args!("ocr:ok texts={}", texts.len()));
     Ok(texts)
 }
 
@@ -94,7 +94,7 @@ pub fn recognize_text_from_image(
     _image_width: u32,
     _image_height: u32,
 ) -> Result<Vec<SnapshotText>, AppError> {
-    trace::log(format!("ocr:load path={}", path.display()));
+    trace::log(format_args!("ocr:load path={}", path.display()));
     let img = image::open(path)
         .map_err(|e| {
             AppError::invalid_argument(format!("failed to open image {}: {}", path.display(), e))

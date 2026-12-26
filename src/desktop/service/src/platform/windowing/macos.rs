@@ -541,7 +541,7 @@ fn augment_with_ax_metadata(windows: &mut [WindowInfo]) {
         ] {
             let attr = AXAttribute::<CFType>::new(&CFString::from_static_string(name));
             let Ok(value) = window.attribute(&attr) else {
-                trace::log(format!(
+                trace::log(format_args!(
                     "ax:url_probe scope=window attribute={label} result=missing"
                 ));
                 continue;
@@ -550,7 +550,7 @@ fn augment_with_ax_metadata(windows: &mut [WindowInfo]) {
                 let url = unsafe { CFURL::wrap_under_get_rule(value.as_CFTypeRef() as _) };
                 let url = url.get_string().to_string();
                 if !url.trim().is_empty() {
-                    trace::log(format!(
+                    trace::log(format_args!(
                         "ax:url_probe scope=window attribute={label} result=present length={}",
                         url.len()
                     ));
@@ -559,14 +559,14 @@ fn augment_with_ax_metadata(windows: &mut [WindowInfo]) {
             } else if let Some(url) = value.downcast::<CFString>() {
                 let url = url.to_string();
                 if !url.trim().is_empty() {
-                    trace::log(format!(
+                    trace::log(format_args!(
                         "ax:url_probe scope=window attribute={label} result=present length={}",
                         url.len()
                     ));
                     return Some(url);
                 }
             }
-            trace::log(format!(
+            trace::log(format_args!(
                 "ax:url_probe scope=window attribute={label} result=empty"
             ));
         }

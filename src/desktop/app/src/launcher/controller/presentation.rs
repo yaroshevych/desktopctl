@@ -4,7 +4,7 @@ pub fn flush_pending_sessions() {
     let handle = lock_state().map(|state| state.store.flush_handle());
     if let Some(handle) = handle {
         if let Err(error) = handle.flush() {
-            trace::log(format!("agent_launcher:flush_error {error}"));
+            trace::log(format_args!("agent_launcher:flush_error {error}"));
         }
     }
 }
@@ -28,7 +28,7 @@ pub(crate) fn cancel_all_in(cancellations: &HashMap<String, Arc<AtomicBool>>) ->
 pub fn cancel_all() {
     let count = lock_state().map(|state| cancel_all_in(&state.cancellations));
     if let Some(count) = count {
-        trace::log(format!("agent_launcher:cancel_all count={count}"));
+        trace::log(format_args!("agent_launcher:cancel_all count={count}"));
     }
 }
 

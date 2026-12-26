@@ -91,7 +91,7 @@ pub fn collect_window_elements(
 
     for window in windows.iter() {
         if ax_window_id(&window) == Some(native_window_id) {
-            trace::log(format!(
+            trace::log(format_args!(
                 "ax:background_window_match source=native pid={pid} window_id={native_window_id}"
             ));
             return collect_window_tree_elements(&window, include_offscreen);
@@ -120,7 +120,7 @@ pub fn collect_window_elements(
     }
 
     if let Some((window, score, title)) = best_fallback {
-        trace::log(format!(
+        trace::log(format_args!(
             "ax:background_window_match source=bounds_title pid={pid} window_id={native_window_id} iou={score:.3} title=\"{}\"",
             compact_for_log(&title, 80)
         ));
@@ -184,7 +184,7 @@ fn collect_window_tree_elements(
             }
         });
         if truncated {
-            trace::log(format!(
+            trace::log(format_args!(
                 "ax:all_truncated max_nodes={ALL_MAX_NODES} max_depth={ALL_MAX_DEPTH} max_text_bytes={ALL_MAX_TEXT_BYTES}"
             ));
         }
@@ -294,7 +294,7 @@ pub fn focused_frontmost_selected_text() -> Result<Option<String>, AppError> {
     }
     let focused = unsafe { AXUIElement::wrap_under_get_rule(focused_cf.as_CFTypeRef() as _) };
     let selected = attribute_text_by_name(&focused, "AXSelectedText");
-    trace::log(format!(
+    trace::log(format_args!(
         "ax:selected_text_probe scope=frontmost result={} length={}",
         if selected.is_some() {
             "present"
@@ -323,21 +323,21 @@ pub fn selected_text_for_pid(pid: i64) -> Result<Option<String>, AppError> {
     let focused_cf = match app.attribute(&focused_element_attr) {
         Ok(value) => value,
         Err(_) => {
-            trace::log(format!(
+            trace::log(format_args!(
                 "ax:selected_text_probe scope=pid pid={pid} result=focused_element_missing"
             ));
             return Ok(selected_text_from_app_tree(&app, &format!("pid:{pid}")));
         }
     };
     if !focused_cf.instance_of::<AXUIElement>() {
-        trace::log(format!(
+        trace::log(format_args!(
             "ax:selected_text_probe scope=pid pid={pid} result=focused_element_wrong_type"
         ));
         return Ok(selected_text_from_app_tree(&app, &format!("pid:{pid}")));
     }
     let focused = unsafe { AXUIElement::wrap_under_get_rule(focused_cf.as_CFTypeRef() as _) };
     let selected = attribute_text_by_name(&focused, "AXSelectedText");
-    trace::log(format!(
+    trace::log(format_args!(
         "ax:selected_text_probe scope=pid pid={pid} result={} length={}",
         if selected.is_some() {
             "present"
@@ -370,7 +370,7 @@ struct SelectedTextTreeStats {
 fn selected_text_from_app_tree(app: &AXUIElement, scope: &str) -> Option<String> {
     let window = app.focused_window().or_else(|_| app.main_window()).ok();
     let Some(window) = window else {
-        trace::log(format!(
+        trace::log(format_args!(
             "ax:selected_text_tree scope={scope} result=no_window"
         ));
         return None;
@@ -379,12 +379,12 @@ fn selected_text_from_app_tree(app: &AXUIElement, scope: &str) -> Option<String>
     let mut stats = SelectedTextTreeStats::default();
     let result = selected_text_from_tree_node(&window, 0, &mut stats);
     if stats.truncated {
-        trace::log(format!(
+        trace::log(format_args!(
             "ax:selected_text_tree scope={scope} visited={} inspected={} marker_non_null={} marker_null={} truncated=true",
             stats.visited, stats.inspected, stats.marker_non_null, stats.marker_null
         ));
     }
-    trace::log(format!(
+    trace::log(format_args!(
         "ax:selected_text_tree scope={scope} result={} length={} visited={} inspected={} marker_non_null={} marker_null={}",
         if result.is_some() { "present" } else { "none" },
         result.as_deref().map_or(0, str::len),
@@ -420,7 +420,7 @@ fn selected_text_from_tree_node(
             None => {}
         }
 
-        trace::log(format!(
+        trace::log(format_args!(
             "ax:selected_text_marker_probe role=AXWebArea marker={} marker_type={} parameterized={}",
             match marker.as_ref() {
                 Some(value) if !cf_type_is_null(value) => "non_null",
@@ -432,7 +432,7 @@ fn selected_text_from_tree_node(
         ));
 
         if let Some(selected) = attribute_text_by_name(element, "AXSelectedText") {
-            trace::log(format!(
+            trace::log(format_args!(
                 "ax:selected_text_tree_match role={} source=AXSelectedText length={}",
                 role.as_deref().unwrap_or("AXUnknown"),
                 selected.len()
@@ -443,7 +443,7 @@ fn selected_text_from_tree_node(
         if let Some(marker) = marker.filter(|value| !cf_type_is_null(value)) {
             match ax_parameterized_text(element, AX_STRING_FOR_TEXT_MARKER_RANGE, &marker) {
                 Ok(Some(selected)) => {
-                    trace::log(format!(
+                    trace::log(format_args!(
                         "ax:selected_text_tree_match role=AXWebArea source=AXStringForTextMarkerRange length={}",
                         selected.len()
                     ));
@@ -455,7 +455,7 @@ fn selected_text_from_tree_node(
                     );
                 }
                 Err(error) => {
-                    trace::log(format!(
+                    trace::log(format_args!(
                         "ax:selected_text_marker_probe role=AXWebArea string_for_text_marker_range_error={error}"
                     ));
                 }
@@ -467,7 +467,7 @@ fn selected_text_from_tree_node(
                 &marker,
             ) {
                 Ok(Some(selected)) => {
-                    trace::log(format!(
+                    trace::log(format_args!(
                         "ax:selected_text_tree_match role=AXWebArea source=AXAttributedStringForTextMarkerRange length={}",
                         selected.len()
                     ));
@@ -479,7 +479,7 @@ fn selected_text_from_tree_node(
                     );
                 }
                 Err(error) => {
-                    trace::log(format!(
+                    trace::log(format_args!(
                         "ax:selected_text_marker_probe role=AXWebArea attributed_string_for_text_marker_range_error={error}"
                     ));
                 }
@@ -1034,12 +1034,12 @@ fn element_toggle_state(element: &AXUIElement, role: &str) -> Option<ToggleState
         return None;
     }
     let Ok(value) = element.attribute(&AXAttribute::value()) else {
-        trace::log(format!("ax:toggle_state role={role} value=missing"));
+        trace::log(format_args!("ax:toggle_state role={role} value=missing"));
         return Some(ToggleState::Unknown);
     };
     if let Some(v) = value.downcast::<CFBoolean>() {
         let checked = bool::from(v);
-        trace::log(format!(
+        trace::log(format_args!(
             "ax:toggle_state role={role} value_kind=bool checked={checked}"
         ));
         return Some(if checked {
@@ -1052,18 +1052,18 @@ fn element_toggle_state(element: &AXUIElement, role: &str) -> Option<ToggleState
         let raw = v.to_i64().or_else(|| v.to_f64().map(|n| n.round() as i64));
         if let Some(n) = raw {
             if n <= 0 {
-                trace::log(format!(
+                trace::log(format_args!(
                     "ax:toggle_state role={role} value_kind=number raw={n} checked=false"
                 ));
                 return Some(ToggleState::False);
             }
             if n == 1 {
-                trace::log(format!(
+                trace::log(format_args!(
                     "ax:toggle_state role={role} value_kind=number raw={n} checked=true"
                 ));
                 return Some(ToggleState::True);
             }
-            trace::log(format!(
+            trace::log(format_args!(
                 "ax:toggle_state role={role} value_kind=number raw={n} mixed=true"
             ));
             return Some(ToggleState::Mixed);
@@ -1071,7 +1071,7 @@ fn element_toggle_state(element: &AXUIElement, role: &str) -> Option<ToggleState
     }
     if let Some(raw_text) = cf_type_text_raw(&value) {
         if let Some(state) = parse_toggle_text_state(&raw_text) {
-            trace::log(format!(
+            trace::log(format_args!(
                 "ax:toggle_state role={role} value_kind=text raw=\"{}\" raw_dbg={:?} checked={:?}",
                 raw_text.replace('\n', " "),
                 raw_text,
@@ -1079,13 +1079,13 @@ fn element_toggle_state(element: &AXUIElement, role: &str) -> Option<ToggleState
             ));
             return Some(state);
         }
-        trace::log(format!(
+        trace::log(format_args!(
             "ax:toggle_state role={role} value_kind=text raw=\"{}\" raw_dbg={:?} parsed=none",
             raw_text.replace('\n', " "),
             raw_text
         ));
     }
-    trace::log(format!(
+    trace::log(format_args!(
         "ax:toggle_state role={role} value_kind={} parsed=none",
         cf_type_kind(&value)
     ));
@@ -1397,7 +1397,7 @@ fn dump_all_attributes_compact(element: &AXUIElement, role: &str, bounds: Option
     let names = match element.attribute_names() {
         Ok(names) => names,
         Err(err) => {
-            trace::log(format!("ax:attrs role={role} names_err={err}"));
+            trace::log(format_args!("ax:attrs role={role} names_err={err}"));
             return;
         }
     };
@@ -1424,7 +1424,7 @@ fn dump_all_attributes_compact(element: &AXUIElement, role: &str, bounds: Option
             )
         },
     );
-    trace::log(format!(
+    trace::log(format_args!(
         "ax:attrs role={} bounds={} count={} attrs={}",
         compact_for_log(role, 64),
         bounds_text,

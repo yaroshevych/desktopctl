@@ -94,14 +94,14 @@ impl MenuProfile {
     }
 
     fn phase(name: &str, elapsed: Duration) {
-        crate::trace::log(format!(
+        crate::trace::log(format_args!(
             "menu_profile:phase name={name} ms={:.1}",
             elapsed.as_secs_f64() * 1000.0
         ));
     }
 
     fn finish(self) {
-        crate::trace::log(format!(
+        crate::trace::log(format_args!(
             "menu_profile:summary total_ms={:.1} tree_ms={:.1} annotate_ms={:.1} nodes={} visited={} omitted={} attrs={} batch_attrs={} scalar_attrs={} attrs_ms={:.1} children={} children_ms={:.1} samples={}",
             self.started.elapsed().as_secs_f64() * 1000.0,
             self.tree.as_secs_f64() * 1000.0,
@@ -118,7 +118,7 @@ impl MenuProfile {
             self.samples.len(),
         ));
         for sample in self.samples {
-            crate::trace::log(format!("menu_profile:slow_ax {sample}"));
+            crate::trace::log(format_args!("menu_profile:slow_ax {sample}"));
         }
     }
 }
@@ -157,7 +157,7 @@ pub fn list(pid: i64, app_name: &str, system: bool, all: bool) -> Result<MenuSna
     options.early_prune &= !all;
     let mut profile = MenuProfile::from_env();
     if profile.is_some() {
-        crate::trace::log(format!(
+        crate::trace::log(format_args!(
             "menu_profile:start pid={pid} system={system} all={all}"
         ));
     }
@@ -414,7 +414,7 @@ fn build_branches_serial(
                     .first()
                     .map(|item| safe_profile_label(&item.title))
                     .unwrap_or_else(|| format!("<branch_{index}>"));
-                crate::trace::log(format!(
+                crate::trace::log(format_args!(
                     "menu_profile:branch index={index} title={title} ms={:.1} nodes={} attrs={} children={}",
                     started.elapsed().as_secs_f64() * 1000.0,
                     internals.len(),

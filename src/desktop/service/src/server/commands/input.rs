@@ -41,7 +41,7 @@ pub(crate) fn pointer_move(
     active_window_id: Option<String>,
     request_context: &super::super::RequestContext,
 ) -> Result<Value, AppError> {
-    trace::log(format!(
+    trace::log(format_args!(
         "pointer_move:start x={x} y={y} absolute={absolute}"
     ));
     let backend = new_backend()?;
@@ -65,7 +65,7 @@ pub(crate) fn pointer_move(
         backend.move_mouse(point)?;
     }
     super::super::store_mouse_pos(point);
-    trace::log(format!(
+    trace::log(format_args!(
         "pointer_move:ok x={} y={} absolute={absolute}",
         point.x, point.y
     ));
@@ -79,7 +79,7 @@ pub(crate) fn pointer_down(
     active_window: bool,
     active_window_id: Option<String>,
 ) -> Result<Value, AppError> {
-    trace::log(format!("pointer_down:start x={x} y={y}"));
+    trace::log(format_args!("pointer_down:start x={x} y={y}"));
     let backend = new_backend()?;
     backend.check_accessibility_permission()?;
     reject_unsupported_background_input("pointer down", active_window_id.as_deref())?;
@@ -92,7 +92,7 @@ pub(crate) fn pointer_down(
         PointerButton::Left => backend.left_down(point)?,
         PointerButton::Right => backend.right_down(point)?,
     }
-    trace::log(format!("pointer_down:ok x={x} y={y}"));
+    trace::log(format_args!("pointer_down:ok x={x} y={y}"));
     Ok(json!({}))
 }
 
@@ -103,7 +103,7 @@ pub(crate) fn pointer_up(
     active_window: bool,
     active_window_id: Option<String>,
 ) -> Result<Value, AppError> {
-    trace::log(format!("pointer_up:start x={x} y={y}"));
+    trace::log(format_args!("pointer_up:start x={x} y={y}"));
     let backend = new_backend()?;
     backend.check_accessibility_permission()?;
     reject_unsupported_background_input("pointer up", active_window_id.as_deref())?;
@@ -116,7 +116,7 @@ pub(crate) fn pointer_up(
         PointerButton::Left => backend.left_up(point)?,
         PointerButton::Right => backend.right_up(point)?,
     }
-    trace::log(format!("pointer_up:ok x={x} y={y}"));
+    trace::log(format_args!("pointer_up:ok x={x} y={y}"));
     Ok(json!({}))
 }
 
@@ -130,7 +130,7 @@ pub(crate) fn pointer_click(
     active_window_id: Option<String>,
     request_context: &super::super::RequestContext,
 ) -> Result<Value, AppError> {
-    trace::log(format!(
+    trace::log(format_args!(
         "pointer_click:start x={x} y={y} absolute={absolute}"
     ));
     let backend = new_backend()?;
@@ -176,7 +176,7 @@ pub(crate) fn pointer_click(
         None
     };
     super::super::store_mouse_pos(point);
-    trace::log(format!(
+    trace::log(format_args!(
         "pointer_click:ok x={} y={} absolute={absolute}",
         point.x, point.y
     ));
@@ -201,7 +201,7 @@ pub(crate) fn pointer_scroll(
     active_window_id: Option<String>,
     request_context: &super::super::RequestContext,
 ) -> Result<Value, AppError> {
-    trace::log(format!(
+    trace::log(format_args!(
         "pointer_scroll:start id={:?} dx={dx} dy={dy}",
         id.as_deref()
     ));
@@ -246,7 +246,7 @@ pub(crate) fn pointer_scroll(
         backend.scroll_wheel(dx, dy)?;
         None
     };
-    trace::log(format!("pointer_scroll:ok dx={dx} dy={dy}"));
+    trace::log(format_args!("pointer_scroll:ok dx={dx} dy={dy}"));
     let mut result = json!({});
     if let Some(element_id) = id {
         if let Some(obj) = result.as_object_mut() {
@@ -273,7 +273,7 @@ pub(crate) fn pointer_drag(
     active_window: bool,
     active_window_id: Option<String>,
 ) -> Result<Value, AppError> {
-    trace::log(format!(
+    trace::log(format_args!(
         "pointer_drag:start from=({}, {}) to=({}, {}) hold_ms={}",
         x1, y1, x2, y2, hold_ms
     ));
@@ -315,7 +315,7 @@ pub(crate) fn pointer_drag(
         backend.left_up(end)?;
         None
     };
-    trace::log(format!(
+    trace::log(format_args!(
         "pointer_drag:ok from=({}, {}) to=({}, {}) hold_ms={}",
         x1, y1, x2, y2, hold_ms
     ));
@@ -388,7 +388,7 @@ fn try_background_left_click(
     let backend = new_background_input_backend()?;
     let verification =
         verify_background_action("left_click", &target, || backend.left_click(&target, point))?;
-    trace::log(format!(
+    trace::log(format_args!(
         "background_input:left_click ok pid={} window_id={} point=({}, {})",
         target.pid, target.window_id, point.x, point.y
     ));
@@ -410,7 +410,7 @@ fn try_background_type_text(
     let backend = new_background_input_backend()?;
     let verification =
         verify_background_action("type_text", &target, || backend.type_text(&target, text))?;
-    trace::log(format!(
+    trace::log(format_args!(
         "background_input:type_text ok pid={} window_id={} chars={}",
         target.pid,
         target.window_id,
@@ -438,7 +438,7 @@ fn try_background_scroll(
     let verification = verify_background_action("scroll", &target, || {
         backend.scroll_wheel(&target, point, dx, dy)
     })?;
-    trace::log(format!(
+    trace::log(format_args!(
         "background_input:scroll ok pid={} window_id={} point=({}, {}) dx={} dy={}",
         target.pid, target.window_id, point.x, point.y, dx, dy
     ));
@@ -463,7 +463,7 @@ fn try_background_drag(
     let verification = verify_background_action("drag", &target, || {
         backend.left_drag(&target, start, end, hold_ms)
     })?;
-    trace::log(format!(
+    trace::log(format_args!(
         "background_input:drag ok pid={} window_id={} start=({}, {}) end=({}, {}) hold_ms={}",
         target.pid, target.window_id, start.x, start.y, end.x, end.y, hold_ms
     ));
@@ -485,7 +485,7 @@ fn try_background_hotkey(
     let backend = new_background_input_backend()?;
     let verification =
         verify_background_action("hotkey", &target, || backend.press_hotkey(&target, hotkey))?;
-    trace::log(format!(
+    trace::log(format_args!(
         "background_input:hotkey ok pid={} window_id={} hotkey={:?}",
         target.pid, target.window_id, hotkey
     ));
@@ -505,7 +505,7 @@ fn try_background_enter(
     let target = super::super::background_input_target_for_window(target_window)?;
     let backend = new_background_input_backend()?;
     let verification = verify_background_action("enter", &target, || backend.press_enter(&target))?;
-    trace::log(format!(
+    trace::log(format_args!(
         "background_input:enter ok pid={} window_id={}",
         target.pid, target.window_id
     ));
@@ -526,7 +526,7 @@ fn try_background_escape(
     let backend = new_background_input_backend()?;
     let verification =
         verify_background_action("escape", &target, || backend.press_escape(&target))?;
-    trace::log(format!(
+    trace::log(format_args!(
         "background_input:escape ok pid={} window_id={}",
         target.pid, target.window_id
     ));

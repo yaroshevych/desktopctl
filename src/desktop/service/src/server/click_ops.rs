@@ -73,7 +73,7 @@ pub(super) fn click_text_target(
         }
         let target = select_text_candidate(&tokenize_texts, query)?;
         trace::log("ui_click_text:active_window source=tokenize");
-        trace::log(format!(
+        trace::log(format_args!(
             "ui_click_text:selected text=\"{}\" confidence={:.3} bounds=({}, {}, {}, {})",
             compact_for_log(&target.text),
             target.confidence,
@@ -109,7 +109,7 @@ pub(super) fn click_text_target(
         .as_ref()
         .map(|bounds| filter_texts_to_window_progressive(&normalized_texts, bounds))
         .unwrap_or_else(|| normalized_texts.clone());
-    trace::log(format!(
+    trace::log(format_args!(
         "ui_click_text:candidates snapshot_id={} query=\"{}\" texts={} window_filtered={} display={}x{} focused_app={} frontmost_window={}",
         capture.snapshot.snapshot_id,
         query,
@@ -126,7 +126,7 @@ pub(super) fn click_text_target(
     let target = match select_text_candidate(&window_filtered, query) {
         Ok(target) => target,
         Err(primary_err) => {
-            trace::log(format!(
+            trace::log(format_args!(
                 "ui_click_text:ocr_primary_failed code={:?} msg={}",
                 primary_err.code, primary_err.message
             ));
@@ -136,7 +136,7 @@ pub(super) fn click_text_target(
                     fallback
                 }
                 Err(fallback_err) => {
-                    trace::log(format!(
+                    trace::log(format_args!(
                         "ui_click_text:fallback_failed code={:?} msg={}",
                         fallback_err.code, fallback_err.message
                     ));
@@ -150,7 +150,7 @@ pub(super) fn click_text_target(
             }
         }
     };
-    trace::log(format!(
+    trace::log(format_args!(
         "ui_click_text:selected text=\"{}\" confidence={:.3} bounds=({}, {}, {}, {})",
         compact_for_log(&target.text),
         target.confidence,
@@ -180,7 +180,7 @@ pub(super) fn try_click_text_active_window_ax(
     let ax_elements = match platform::ax::collect_frontmost_window_elements(false) {
         Ok(items) => items,
         Err(err) => {
-            trace::log(format!("ui_click_text:active_window_ax_warn {err}"));
+            trace::log(format_args!("ui_click_text:active_window_ax_warn {err}"));
             return Ok(None);
         }
     };
@@ -209,7 +209,7 @@ pub(super) fn try_click_text_active_window_ax(
     match select_text_candidate(&texts, query) {
         Ok(target) => {
             trace::log("ui_click_text:active_window source=ax");
-            trace::log(format!(
+            trace::log(format_args!(
                 "ui_click_text:selected text=\"{}\" confidence={:.3} bounds=({}, {}, {}, {})",
                 compact_for_log(&target.text),
                 target.confidence,
@@ -323,7 +323,7 @@ pub(super) fn click_element_id_target(
     if matches.is_empty() {
         let known_offscreen = vision::pipeline::known_offscreen_id(&window_meta, needle)?;
         let previously_tokenized_all = vision::pipeline::was_all_tokenized_recently(&window_meta)?;
-        trace::log(format!(
+        trace::log(format_args!(
             "pointer_click_id:offscreen_lookup id=\"{}\" known_id={} marked_all={}",
             compact_for_log(needle),
             known_offscreen,
@@ -335,7 +335,7 @@ pub(super) fn click_element_id_target(
             .filter(|element| element.id == needle)
             .collect();
     }
-    trace::log(format!(
+    trace::log(format_args!(
         "pointer_click_id:candidates id=\"{}\" total={} matched={}",
         compact_for_log(needle),
         total_candidates,
@@ -357,7 +357,7 @@ pub(super) fn click_element_id_target(
             "element id \"{needle}\" is off-screen; scroll it into view before clicking"
         )));
     }
-    trace::log(format!(
+    trace::log(format_args!(
         "pointer_click_id:selected id=\"{}\" source={} bounds=({:.1}, {:.1}, {:.1}, {:.1}) text=\"{}\"",
         compact_for_log(&target.id),
         compact_for_log(&target.source),
@@ -537,7 +537,7 @@ pub(super) fn resolve_element_id_target(
     if matches.is_empty() {
         let known_offscreen = vision::pipeline::known_offscreen_id(&window_meta, needle)?;
         let previously_tokenized_all = vision::pipeline::was_all_tokenized_recently(&window_meta)?;
-        trace::log(format!(
+        trace::log(format_args!(
             "element_id_lookup:offscreen_lookup id=\"{}\" known_id={} marked_all={}",
             compact_for_log(needle),
             known_offscreen,
@@ -549,7 +549,7 @@ pub(super) fn resolve_element_id_target(
             .filter(|element| element.id == needle)
             .collect();
     }
-    trace::log(format!(
+    trace::log(format_args!(
         "element_id_lookup:candidates id=\"{}\" total={} matched={}",
         compact_for_log(needle),
         total_candidates,
@@ -597,7 +597,7 @@ pub(super) fn resolve_ax_element_id_target(
     let ax_elements = match platform::ax::collect_frontmost_window_elements(include_offscreen) {
         Ok(items) => items,
         Err(err) => {
-            trace::log(format!("element_id_lookup:ax_warn {err}"));
+            trace::log(format_args!("element_id_lookup:ax_warn {err}"));
             return Ok(None);
         }
     };
@@ -640,7 +640,7 @@ pub(super) fn resolve_ax_element_id_target(
         .into_iter()
         .filter(|element| element.id == needle)
         .collect();
-    trace::log(format!(
+    trace::log(format_args!(
         "element_id_lookup:ax_candidates id=\"{}\" total={} matched={}",
         compact_for_log(needle),
         total_candidates,
@@ -666,7 +666,7 @@ pub(super) fn try_click_ax_element_id_target(
     let ax_elements = match platform::ax::collect_frontmost_window_elements(include_offscreen) {
         Ok(items) => items,
         Err(err) => {
-            trace::log(format!("pointer_click_id:ax_direct_warn {err}"));
+            trace::log(format_args!("pointer_click_id:ax_direct_warn {err}"));
             return Ok(None);
         }
     };
@@ -709,7 +709,7 @@ pub(super) fn try_click_ax_element_id_target(
         .into_iter()
         .filter(|element| element.id == needle)
         .collect();
-    trace::log(format!(
+    trace::log(format_args!(
         "pointer_click_id:ax_direct_candidates id=\"{}\" total={} matched={}",
         compact_for_log(needle),
         total_candidates,
@@ -725,7 +725,7 @@ pub(super) fn try_click_ax_element_id_target(
     }
 
     let target = &matches[0];
-    trace::log(format!(
+    trace::log(format_args!(
         "pointer_click_id:ax_direct_selected id=\"{}\" source={} bounds=({:.1}, {:.1}, {:.1}, {:.1}) text=\"{}\"",
         compact_for_log(&target.id),
         compact_for_log(&target.source),
@@ -876,7 +876,7 @@ pub(super) fn perform_click(
 ) -> Result<Point, AppError> {
     let center_x = (bounds.x + bounds.width / 2.0).max(0.0).round() as u32;
     let center_y = (bounds.y + bounds.height / 2.0).max(0.0).round() as u32;
-    trace::log(format!(
+    trace::log(format_args!(
         "perform_click:point bounds=({}, {}, {}, {}) center=({}, {})",
         bounds.x, bounds.y, bounds.width, bounds.height, center_x, center_y
     ));
@@ -903,7 +903,7 @@ fn perform_click_for_target_window(
         let target = background_input_target_for_window(window)?;
         let backend = crate::automation::new_background_input_backend()?;
         backend.left_click(&target, point)?;
-        trace::log(format!(
+        trace::log(format_args!(
             "background_input:click_target ok pid={} window_id={} point=({}, {})",
             target.pid, target.window_id, point.x, point.y
         ));
@@ -916,7 +916,10 @@ pub(super) fn perform_click_at(x: u32, y: u32, button: PointerButton) -> Result<
     let backend = new_backend()?;
     backend.check_accessibility_permission()?;
     let point = Point::new(x, y);
-    trace::log(format!("perform_click:move start center=({}, {})", x, y));
+    trace::log(format_args!(
+        "perform_click:move start center=({}, {})",
+        x, y
+    ));
     backend.move_mouse(point)?;
     trace::log("perform_click:move ok");
     thread::sleep(Duration::from_millis(60));
@@ -942,7 +945,7 @@ pub(super) fn click_scope_window_bounds(
     {
         if overlay::is_active() {
             if let Some(bounds) = overlay::tracked_window_bounds() {
-                trace::log(format!(
+                trace::log(format_args!(
                     "ui_click_text:window_scope source=overlay bounds=({:.1},{:.1},{:.1},{:.1})",
                     bounds.x, bounds.y, bounds.width, bounds.height
                 ));
@@ -952,7 +955,7 @@ pub(super) fn click_scope_window_bounds(
     }
     let bounds = request_frontmost_bounds(request_context);
     if let Some(b) = bounds.as_ref() {
-        trace::log(format!(
+        trace::log(format_args!(
             "ui_click_text:window_scope source=frontmost bounds=({:.1},{:.1},{:.1},{:.1})",
             b.x, b.y, b.width, b.height
         ));
@@ -1018,7 +1021,7 @@ fn filter_texts_to_window_progressive(
     for pad in PAD_LEVELS {
         let filtered = filter_texts_to_window(texts, &inflate_bounds(window_bounds, pad));
         if !filtered.is_empty() {
-            trace::log(format!(
+            trace::log(format_args!(
                 "ui_click_text:window_filter pad={pad:.1} hits={}",
                 filtered.len()
             ));

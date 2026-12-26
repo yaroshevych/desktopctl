@@ -30,14 +30,14 @@ pub fn capture_and_update_window(
     let mut captured = capture_window_png(out_path, window_id, Some(&window_bounds))?;
     let capture_elapsed = capture_started.elapsed().as_millis();
     if capture_elapsed > CAPTURE_BUDGET_MS {
-        trace::log(format!(
+        trace::log(format_args!(
             "perf:warn capture_and_update_window capture_ms={} budget_ms={}",
             capture_elapsed, CAPTURE_BUDGET_MS
         ));
     }
     if let Some(bounds) = crop_bounds.as_ref() {
         crop_window_capture_to_bounds(&mut captured, &window_bounds, bounds)?;
-        trace::log(format!(
+        trace::log(format_args!(
             "pipeline:capture_and_update_window:crop_ok size={}x{}",
             captured.frame.width, captured.frame.height
         ));
@@ -75,27 +75,27 @@ pub(crate) fn capture_and_update_internal(
     let mut captured = capture_screen_png(out_path)?;
     let capture_elapsed = capture_started.elapsed().as_millis();
     if capture_elapsed > CAPTURE_BUDGET_MS {
-        trace::log(format!(
+        trace::log(format_args!(
             "perf:warn capture_and_update capture_ms={} budget_ms={}",
             capture_elapsed, CAPTURE_BUDGET_MS
         ));
     }
     if let Some(bounds) = crop_bounds.as_ref() {
         crop_capture_to_bounds(&mut captured, bounds)?;
-        trace::log(format!(
+        trace::log(format_args!(
             "pipeline:capture_and_update:active_window_crop_ok size={}x{}",
             captured.frame.width, captured.frame.height
         ));
     }
     if let Some(path) = captured.frame.image_path.as_ref() {
-        trace::log(format!(
+        trace::log(format_args!(
             "pipeline:capture_and_update:capture_ok path={} size={}x{}",
             path.display(),
             captured.frame.width,
             captured.frame.height
         ));
     } else {
-        trace::log(format!(
+        trace::log(format_args!(
             "pipeline:capture_and_update:capture_ok path=<memory> size={}x{}",
             captured.frame.width, captured.frame.height
         ));
@@ -106,12 +106,12 @@ pub(crate) fn capture_and_update_internal(
     let texts = recognize_text(&captured.image)?;
     let ocr_elapsed = ocr_started.elapsed().as_millis();
     if ocr_elapsed > OCR_BUDGET_MS {
-        trace::log(format!(
+        trace::log(format_args!(
             "perf:warn capture_and_update ocr_ms={} budget_ms={}",
             ocr_elapsed, OCR_BUDGET_MS
         ));
     }
-    trace::log(format!(
+    trace::log(format_args!(
         "pipeline:capture_and_update:ocr_ok texts={}",
         texts.len()
     ));
@@ -134,7 +134,7 @@ pub(crate) fn capture_and_update_internal(
             });
 
         let update = state.record_capture(frame, frame_png, thumb, focused_app, texts, roi);
-        trace::log(format!(
+        trace::log(format_args!(
             "pipeline:capture_and_update:recorded snapshot_id={} event_id={}",
             update.snapshot.snapshot_id, update.event_id
         ));

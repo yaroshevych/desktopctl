@@ -164,7 +164,7 @@ async fn start_screencast_async() -> Result<ScreenCastSession, AppError> {
             "ScreenCast portal returned no streams (selection cancelled?)",
         ));
     }
-    crate::trace::log(format!(
+    crate::trace::log(format_args!(
         "linux_portal:screencast:streams count={} first_node={}",
         streams.len(),
         streams[0].node_id

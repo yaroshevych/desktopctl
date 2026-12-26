@@ -297,7 +297,9 @@ pub fn run() -> Result<(), AppError> {
                     .unwrap_or(false);
                 let disabled = !enabled;
                 let result = ServiceClient.set_agent_access(enabled);
-                trace::log(format!("menubar:toggle_cli_gui_ops disabled={disabled}"));
+                trace::log(format_args!(
+                    "menubar:toggle_cli_gui_ops disabled={disabled}"
+                ));
 
                 if result.is_ok() {
                     on_gui_ops_state_changed(disabled);
@@ -332,14 +334,14 @@ pub fn run() -> Result<(), AppError> {
                     result
                 };
                 if let Err(err) = result {
-                    trace::log(format!("menubar:toggle_overlay err {err}"));
+                    trace::log(format_args!("menubar:toggle_overlay err {err}"));
                     eprintln!("overlay toggle failed: {err}");
                 } else {
                     let is_active = ServiceClient
                         .status()
                         .map(|status| status.overlay_running)
                         .unwrap_or(!was_active);
-                    trace::log(format!("menubar:toggle_overlay ok active={is_active}"));
+                    trace::log(format_args!("menubar:toggle_overlay ok active={is_active}"));
                     set_non_agent_tray_icon(is_active);
                 }
             });
@@ -349,7 +351,7 @@ pub fn run() -> Result<(), AppError> {
             settings_dialog::terminate_active();
             crate::launcher::controller::flush_pending_sessions();
             if let Err(error) = ServiceClient.shutdown() {
-                trace::log(format!("menubar:shutdown_daemon_failed {error}"));
+                trace::log(format_args!("menubar:shutdown_daemon_failed {error}"));
             }
             std::process::exit(0);
         }
@@ -648,7 +650,7 @@ fn start_overlay_live_loop() {
                     tick_status = "tick_error";
                     consecutive_errors += 1;
                     if consecutive_errors == 1 || consecutive_errors % 25 == 0 {
-                        trace::log(format!(
+                        trace::log(format_args!(
                             "overlay:live_loop tick_error code={:?} msg={}",
                             err.error.code, err.error.message
                         ));
@@ -658,11 +660,11 @@ fn start_overlay_live_loop() {
                     tick_status = "ipc_error";
                     consecutive_errors += 1;
                     if consecutive_errors == 1 || consecutive_errors % 25 == 0 {
-                        trace::log(format!("overlay:live_loop ipc_error {err}"));
+                        trace::log(format_args!("overlay:live_loop ipc_error {err}"));
                     }
                 }
             }
-            trace::log(format!(
+            trace::log(format_args!(
                 "overlay:live_loop timing_ms={} status={}",
                 tick_start.elapsed().as_millis(),
                 tick_status

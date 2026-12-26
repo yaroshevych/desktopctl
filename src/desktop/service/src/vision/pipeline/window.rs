@@ -23,7 +23,7 @@ pub(crate) fn tokenize_window_internal(
     allow_cache: bool,
 ) -> Result<TokenizePayload, AppError> {
     let tokenize_started = Instant::now();
-    trace::log(format!(
+    trace::log(format_args!(
         "pipeline:tokenize:start target_id={} native_window_id={:?} include_offscreen_ax={} allow_cache={}",
         window_meta.id, window_meta.native_window_id, window_meta.include_offscreen_ax, allow_cache
     ));
@@ -33,12 +33,12 @@ pub(crate) fn tokenize_window_internal(
         window_meta.native_window_id,
         window_meta.capture_bounds.as_ref(),
     ) {
-        trace::log(format!(
+        trace::log(format_args!(
             "pipeline:tokenize:capture_start mode=window native_window_id={native_window_id}"
         ));
         let mut captured = capture_window_png(None, native_window_id, Some(capture_bounds))?;
         crop_window_capture_to_bounds(&mut captured, capture_bounds, &window_meta.bounds)?;
-        trace::log(format!(
+        trace::log(format_args!(
             "pipeline:tokenize:capture_done mode=window width={} height={}",
             captured.image.width(),
             captured.image.height()
@@ -47,14 +47,14 @@ pub(crate) fn tokenize_window_internal(
     } else {
         trace::log("pipeline:tokenize:capture_start mode=screen");
         let mut captured = capture_screen_png(None)?;
-        trace::log(format!(
+        trace::log(format_args!(
             "pipeline:tokenize:capture_done mode=screen width={} height={}",
             captured.image.width(),
             captured.image.height()
         ));
         trace::log("pipeline:tokenize:crop_start mode=screen");
         crop_capture_to_bounds(&mut captured, &window_meta.bounds)?;
-        trace::log(format!(
+        trace::log(format_args!(
             "pipeline:tokenize:crop_done mode=screen width={} height={}",
             captured.image.width(),
             captured.image.height()
@@ -63,7 +63,7 @@ pub(crate) fn tokenize_window_internal(
     };
     let capture_elapsed = capture_started.elapsed().as_millis();
     if capture_elapsed > CAPTURE_BUDGET_MS {
-        trace::log(format!(
+        trace::log(format_args!(
             "perf:warn tokenize_window capture_ms={} budget_ms={}",
             capture_elapsed, CAPTURE_BUDGET_MS
         ));
@@ -75,7 +75,7 @@ pub(crate) fn tokenize_window_internal(
         if let Some(cached_payload) = with_state(|state| {
             state.cached_tokenize_payload_if_fingerprint(&cache_key, fingerprint)
         })? {
-            trace::log(format!(
+            trace::log(format_args!(
                 "pipeline:tokenize:cache_hit target_id={} elapsed_ms={}",
                 window_meta.id,
                 tokenize_started.elapsed().as_millis()
@@ -83,7 +83,7 @@ pub(crate) fn tokenize_window_internal(
             return Ok((*cached_payload).clone());
         }
     }
-    trace::log(format!(
+    trace::log(format_args!(
         "pipeline:tokenize:cache_miss target_id={} elapsed_ms={}",
         window_meta.id,
         tokenize_started.elapsed().as_millis()
@@ -91,37 +91,37 @@ pub(crate) fn tokenize_window_internal(
 
     let ax_meta = window_meta.clone();
     let ax_started = Instant::now();
-    trace::log(format!(
+    trace::log(format_args!(
         "pipeline:tokenize:ax_spawn_start target_id={}",
         window_meta.id
     ));
     let ax_handle = thread::spawn(move || detect_ax_elements(Some(&ax_meta)));
-    trace::log(format!(
+    trace::log(format_args!(
         "pipeline:tokenize:ax_spawned target_id={} elapsed_ms={}",
         window_meta.id,
         ax_started.elapsed().as_millis()
     ));
     let ocr_started = Instant::now();
-    trace::log(format!(
+    trace::log(format_args!(
         "pipeline:tokenize:ocr_start target_id={}",
         window_meta.id
     ));
     let texts = recognize_text(&captured.image)?;
     let ocr_elapsed = ocr_started.elapsed().as_millis();
-    trace::log(format!(
+    trace::log(format_args!(
         "pipeline:tokenize:ocr_done target_id={} elapsed_ms={} texts={}",
         window_meta.id,
         ocr_elapsed,
         texts.len()
     ));
     if ocr_elapsed > OCR_BUDGET_MS {
-        trace::log(format!(
+        trace::log(format_args!(
             "perf:warn tokenize_window ocr_ms={} budget_ms={}",
             ocr_elapsed, OCR_BUDGET_MS
         ));
     }
     let ax_join_started = Instant::now();
-    trace::log(format!(
+    trace::log(format_args!(
         "pipeline:tokenize:ax_join_start target_id={} worker_elapsed_ms={}",
         window_meta.id,
         ax_started.elapsed().as_millis()
@@ -132,10 +132,12 @@ pub(crate) fn tokenize_window_internal(
             .copied()
             .or_else(|| panic.downcast_ref::<String>().map(String::as_str))
             .unwrap_or("<non-string panic>");
-        trace::log(format!("pipeline:tokenize:ax_thread_panic reason={reason}"));
+        trace::log(format_args!(
+            "pipeline:tokenize:ax_thread_panic reason={reason}"
+        ));
         Vec::new()
     });
-    trace::log(format!(
+    trace::log(format_args!(
         "pipeline:tokenize:ax_join_done target_id={} elapsed_ms={} elements={}",
         window_meta.id,
         ax_join_started.elapsed().as_millis(),
@@ -167,7 +169,7 @@ pub(crate) fn tokenize_window_internal(
         } else {
             state.record_capture_without_diff_baseline(frame, frame_png, focused_app, texts)
         };
-        trace::log(format!(
+        trace::log(format_args!(
             "pipeline:tokenize:window_recorded snapshot_id={} event_id={}",
             update.snapshot.snapshot_id, update.event_id
         ));
@@ -197,7 +199,7 @@ pub(crate) fn tokenize_window_internal(
     }
     let payload = std::sync::Arc::try_unwrap(payload_arc).unwrap_or_else(|arc| (*arc).clone());
     let total_elapsed = tokenize_started.elapsed().as_millis();
-    trace::log(format!(
+    trace::log(format_args!(
         "pipeline:tokenize:done target_id={} total_ms={} elements={}",
         window_meta.id,
         total_elapsed,
@@ -208,7 +210,7 @@ pub(crate) fn tokenize_window_internal(
             .sum::<usize>()
     ));
     if total_elapsed > TOKENIZE_BUDGET_MS {
-        trace::log(format!(
+        trace::log(format_args!(
             "perf:warn tokenize_window total_ms={} budget_ms={}",
             total_elapsed, TOKENIZE_BUDGET_MS
         ));
@@ -332,7 +334,7 @@ pub fn tokenize_screenshot(
     let texts = recognize_text(&rgba)?;
     let ocr_elapsed = ocr_started.elapsed().as_millis();
     if ocr_elapsed > OCR_BUDGET_MS {
-        trace::log(format!(
+        trace::log(format_args!(
             "perf:warn tokenize_screenshot ocr_ms={} budget_ms={}",
             ocr_elapsed, OCR_BUDGET_MS
         ));
@@ -353,7 +355,7 @@ pub fn tokenize_screenshot(
         tokenize_from_snapshot(snapshot, &rgba, Some(screenshot_path), window_meta, None)?;
     let total_elapsed = tokenize_started.elapsed().as_millis();
     if total_elapsed > TOKENIZE_BUDGET_MS {
-        trace::log(format!(
+        trace::log(format_args!(
             "perf:warn tokenize_screenshot total_ms={} budget_ms={}",
             total_elapsed, TOKENIZE_BUDGET_MS
         ));
@@ -424,7 +426,7 @@ pub(crate) fn tokenize_from_snapshot(
         build_window_elements(&snapshot, rgba, image_path, window_meta, ax_elements)?;
     let token_count = raw_tokens.len();
     with_state(|state| state.replace_token_map(raw_tokens))?;
-    trace::log(format!(
+    trace::log(format_args!(
         "pipeline:tokenize:ok snapshot_id={} tokens={}",
         snapshot_id, token_count
     ));

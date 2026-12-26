@@ -53,7 +53,7 @@ pub(crate) fn run_agent(
             "target_ready",
             format!("session={} present={}", session_id, target.is_some()),
         );
-        trace::agent_context(format!(
+        trace::agent_context(format_args!(
             "run_agent agent={} session={} share_context={} read_only={} prepared={} target={}",
             agent.key(),
             session_id,
@@ -68,7 +68,7 @@ pub(crate) fn run_agent(
         if let Some(target) = target.as_ref() {
             if let Some(mut state) = lock_state() {
                 if let Err(error) = state.store.set_target_window(&session_id, target.clone()) {
-                    trace::log(format!("agent_launcher:target_persist_error {error}"));
+                    trace::log(format_args!("agent_launcher:target_persist_error {error}"));
                 }
             }
         }
@@ -78,7 +78,7 @@ pub(crate) fn run_agent(
         request.session = native_session.filter(|session| {
             session.id.as_deref().is_some_and(|id| !id.is_empty()) || session.path.is_some()
         });
-        trace::log(format!(
+        trace::log(format_args!(
             "agent_launcher:request_context_start share_context={share_context} target={} workspace={}",
             target
                 .as_ref()
@@ -89,7 +89,7 @@ pub(crate) fn run_agent(
         if share_context {
             request.target_window = target.as_ref().and_then(runner_target);
         }
-        trace::agent_context(format!(
+        trace::agent_context(format_args!(
             "request session={} target_arg={} context_requested={} workspace={}",
             session_id,
             request
@@ -102,7 +102,7 @@ pub(crate) fn run_agent(
         ));
         if share_context {
             if let Some(target) = target.as_ref() {
-                trace::agent_context(format!(
+                trace::agent_context(format_args!(
                     "context lookup session={} prepared_context={}",
                     session_id,
                     prepared.as_ref().is_some_and(|value| value.context.is_ok())
@@ -123,14 +123,14 @@ pub(crate) fn run_agent(
                                 window_context_for_target(target, &timing)
                             }
                             Err(error) => {
-                                trace::agent_context(format!(
+                                trace::agent_context(format_args!(
                                     "context current-target check failed: {error}"
                                 ));
                                 Err(error)
                             }
                         },
                         Err(error) => {
-                            trace::agent_context(format!(
+                            trace::agent_context(format_args!(
                                 "context prefetch result failed; retrying: {error}"
                             ));
                             window_context_for_target(target, &timing)
@@ -155,13 +155,13 @@ pub(crate) fn run_agent(
                                 "window_context_file_written",
                                 format!("session={} file={file_name}", session_id),
                             );
-                            trace::agent_context(format!(
+                            trace::agent_context(format_args!(
                                 "context ready session={} snapshot_markdown_bytes={} file={}",
                                 session_id,
                                 context.tokenized_markdown.len(),
                                 workspace.join(&file_name).display()
                             ));
-                            trace::log(format!(
+                            trace::log(format_args!(
                                 "agent_launcher:context_file_written target={} file={}",
                                 target
                                     .window_ref
@@ -172,27 +172,27 @@ pub(crate) fn run_agent(
                             ));
                             request.window_context = Some(window_context_prompt(&file_name));
                             request.context_path = Some(workspace.join(&file_name));
-                            trace::agent_context(format!(
+                            trace::agent_context(format_args!(
                                 "request context_prompt attached session={} file={}",
                                 session_id, file_name
                             ));
                         }
                         Err(error) => {
-                            trace::agent_context(format!("context_file unavailable: {error}"));
-                            trace::log(format!(
+                            trace::agent_context(format_args!("context_file unavailable: {error}"));
+                            trace::log(format_args!(
                                 "agent_launcher:context_file_unavailable; continuing_without_context {error}"
                             ));
                         }
                     },
                     Err(error) => {
-                        trace::agent_context(format!("context unavailable: {error}"));
-                        trace::log(format!(
+                        trace::agent_context(format_args!("context unavailable: {error}"));
+                        trace::log(format_args!(
                             "agent_launcher:context_unavailable; continuing_without_context {error}"
                         ));
                     }
                 }
             } else {
-                trace::agent_context(format!(
+                trace::agent_context(format_args!(
                     "context skipped session={} reason=no_target",
                     session_id
                 ));
