@@ -8,7 +8,7 @@ use windows_sys::Win32::UI::HiDpi::{
 
 use super::about_windows as about;
 use super::journal_dialog_windows;
-use crate::{daemon, journal, trace};
+use crate::{journal, server, trace};
 
 // WM_APP + 1: update toggle label. wParam = 1 (disabled) or 0 (enabled).
 const WM_UPDATE_TOGGLE_LABEL: u32 = windows_sys::Win32::UI::WindowsAndMessaging::WM_APP + 1;
@@ -78,8 +78,8 @@ pub(crate) fn run() -> Result<(), AppError> {
     let args: Vec<String> = std::env::args().collect();
     let background = args.iter().any(|a| a == "--background");
     if args.iter().any(|a| a == "--on-demand") {
-        return daemon::run_blocking(
-            daemon::DaemonConfig::on_demand().with_background_input(background),
+        return server::run_blocking(
+            server::DaemonConfig::on_demand().with_background_input(background),
         );
     }
 
@@ -88,12 +88,12 @@ pub(crate) fn run() -> Result<(), AppError> {
         menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
     };
 
-    daemon::start_background(daemon::DaemonConfig::resident().with_background_input(background))?;
+    server::start_background(server::DaemonConfig::resident().with_background_input(background))?;
     journal::start_from_disk();
 
     let menu = Menu::new();
     let toggle_cli_gui_ops = MenuItem::new(
-        cli_gui_toggle_menu_label(daemon::gui_ops_disabled()),
+        cli_gui_toggle_menu_label(server::gui_ops_disabled()),
         true,
         None,
     );
@@ -124,7 +124,7 @@ pub(crate) fn run() -> Result<(), AppError> {
         });
     });
 
-    daemon::register_gui_ops_state_hook(on_gui_ops_state_changed);
+    server::register_gui_ops_state_hook(on_gui_ops_state_changed);
     journal::register_state_hook(on_journal_state_changed);
 
     MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
@@ -133,8 +133,8 @@ pub(crate) fn run() -> Result<(), AppError> {
             return;
         }
         if event.id == toggle_cli_gui_ops_id {
-            let disabled = !daemon::gui_ops_disabled();
-            daemon::set_gui_ops_disabled(disabled);
+            let disabled = !server::gui_ops_disabled();
+            server::set_gui_ops_disabled(disabled);
             trace::log(format!("menu:toggle_cli_gui_ops disabled={disabled}"));
             return;
         }

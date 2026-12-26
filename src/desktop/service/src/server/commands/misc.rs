@@ -6,9 +6,10 @@ use serde_json::{Value, json};
 
 use crate::{
     clipboard,
-    daemon::{recording, replay},
     platform::permissions,
-    request_store, vision,
+    request_store,
+    server::{recording, replay},
+    vision,
 };
 
 pub(crate) fn clipboard_read() -> Result<Value, AppError> {

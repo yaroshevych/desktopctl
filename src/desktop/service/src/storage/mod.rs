@@ -8,7 +8,7 @@ use std::{
 use desktop_core::paths::{AppPaths, ensure_private_dir};
 use serde::{Deserialize, Serialize};
 
-use crate::{app_policy::AppPolicyConfig, journal::JournalConfig};
+use crate::{journal::JournalConfig, policy::AppPolicyConfig};
 
 static CONFIG_IO: OnceLock<Mutex<()>> = OnceLock::new();
 

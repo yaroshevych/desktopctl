@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
 
-use crate::{daemon, trace};
+use crate::{server, trace};
 
 const DEFAULT_INTERVAL_SECONDS: u64 = 30;
 const MIN_INTERVAL_SECONDS: u64 = 1;
@@ -214,7 +214,7 @@ fn write_journal_entry(output_dir: &Path) -> Result<(), AppError> {
             output_dir.display()
         ))
     })?;
-    let result = daemon::execute_resident_command(Command::ScreenTokenize {
+    let result = server::execute_resident_command(Command::ScreenTokenize {
         all: false,
         overlay_out_path: None,
         window_query: None,

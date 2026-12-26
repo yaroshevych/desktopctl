@@ -82,7 +82,7 @@ use window_context::{
 #[cfg(target_os = "macos")]
 use crate::overlay;
 use crate::platform::permissions;
-use crate::{app_policy, platform, request_store, trace, vision};
+use crate::{platform, policy, request_store, trace, vision};
 
 const MAX_CONCURRENT_CLIENTS: usize = 16;
 const COMMAND_QUEUE_TIMEOUT: Duration = Duration::from_secs(5);
@@ -276,7 +276,7 @@ impl DaemonConfig {
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub fn start_background(config: DaemonConfig) -> Result<(), AppError> {
     apply_runtime_config(config);
-    let outcome = app_policy::reload_current_from_disk();
+    let outcome = policy::reload_current_from_disk();
     set_gui_ops_disabled(outcome.config.agent_access_disabled);
     platform_runtime::bootstrap_overlay_glow();
     let listener = bind_listener()?;
@@ -290,7 +290,7 @@ pub fn start_background(config: DaemonConfig) -> Result<(), AppError> {
 
 pub fn run_blocking(config: DaemonConfig) -> Result<(), AppError> {
     apply_runtime_config(config);
-    let outcome = app_policy::reload_current_from_disk();
+    let outcome = policy::reload_current_from_disk();
     set_gui_ops_disabled(outcome.config.agent_access_disabled);
     platform_runtime::bootstrap_overlay_glow();
     let listener = bind_listener()?;
@@ -315,7 +315,7 @@ pub fn register_gui_ops_state_hook(hook: fn(bool)) {
 pub fn set_gui_ops_disabled(disabled: bool) -> bool {
     let previous = GUI_OPS_DISABLED.swap(disabled, Ordering::SeqCst);
     if previous != disabled {
-        if let Err(err) = app_policy::set_agent_access_disabled(disabled) {
+        if let Err(err) = policy::set_agent_access_disabled(disabled) {
             eprintln!("app policy: failed to persist agent_access_disabled={disabled}: {err}");
         }
         if let Some(hook) = GUI_OPS_STATE_HOOK.get() {
@@ -650,12 +650,12 @@ fn enforce_frontmost_app_policy(
     command: &Command,
     context: &RequestContext,
 ) -> Result<(), AppError> {
-    if !app_policy::command_requires_policy(command) {
+    if !policy::command_requires_policy(command) {
         return Ok(());
     }
 
-    let cfg = app_policy::current();
-    if app_policy::command_is_full_screen_capture(command) && !cfg.allow_full_screen_capture {
+    let cfg = policy::current();
+    if policy::command_is_full_screen_capture(command) && !cfg.allow_full_screen_capture {
         return Err(
             AppError::permission_denied("full-screen capture is disabled by current policy")
                 .with_details(json!({
@@ -667,7 +667,7 @@ fn enforce_frontmost_app_policy(
         );
     }
 
-    if app_policy::command_is_clipboard_operation(command) && !cfg.clipboard_allowed {
+    if policy::command_is_clipboard_operation(command) && !cfg.clipboard_allowed {
         return Err(
             AppError::permission_denied("clipboard operations are disabled by current policy")
                 .with_details(json!({
@@ -679,12 +679,12 @@ fn enforce_frontmost_app_policy(
         );
     }
 
-    if let Some(target_app) = app_policy::command_target_app_name(command) {
+    if let Some(target_app) = policy::command_target_app_name(command) {
         return enforce_app_name_policy(&cfg, target_app, "target app", "target_app");
     }
 
     let Some(frontmost_app) = request_frontmost_app(context) else {
-        if matches!(cfg.policy_mode, app_policy::PolicyMode::AllowAll) {
+        if matches!(cfg.policy_mode, policy::PolicyMode::AllowAll) {
             return Ok(());
         }
         return Err(
@@ -703,12 +703,12 @@ fn enforce_frontmost_app_policy(
 }
 
 fn enforce_app_name_policy(
-    cfg: &app_policy::AppPolicyConfig,
+    cfg: &policy::AppPolicyConfig,
     app_name: &str,
     app_label: &'static str,
     details_key: &'static str,
 ) -> Result<(), AppError> {
-    if app_policy::is_app_allowed(cfg, app_name) {
+    if policy::is_app_allowed(cfg, app_name) {
         return Ok(());
     }
 
@@ -792,7 +792,7 @@ fn active_window_description() -> Result<Value, AppError> {
 
 fn settings_get() -> Result<Value, AppError> {
     let journal = crate::journal::load_current_from_disk().config;
-    let policy = crate::app_policy::load_with_diagnostics();
+    let policy = crate::policy::load_with_diagnostics();
     let launcher = crate::storage::load_launcher()
         .map_err(AppError::internal)?
         .unwrap_or_default();
@@ -817,13 +817,13 @@ fn settings_update(
         crate::journal::apply(config).map_err(AppError::internal)?;
     }
     if let Some(value) = app_policy {
-        let mut config: crate::app_policy::AppPolicyConfig = serde_json::from_value(value)
-            .map_err(|error| {
+        let mut config: crate::policy::AppPolicyConfig =
+            serde_json::from_value(value).map_err(|error| {
                 AppError::invalid_argument(format!("invalid app policy settings: {error}"))
             })?;
-        config.agent_access_disabled = crate::app_policy::current().agent_access_disabled;
-        crate::app_policy::save(&config).map_err(AppError::internal)?;
-        crate::app_policy::set_current(&config);
+        config.agent_access_disabled = crate::policy::current().agent_access_disabled;
+        crate::policy::save(&config).map_err(AppError::internal)?;
+        crate::policy::set_current(&config);
     }
     if let Some(value) = launcher {
         let config: crate::storage::LauncherConfig =
@@ -1382,8 +1382,8 @@ mod tests {
 
     #[test]
     fn app_name_policy_blocks_open_target_when_listed_in_deny_mode() {
-        let cfg = crate::app_policy::AppPolicyConfig {
-            policy_mode: crate::app_policy::PolicyMode::AllowAllExcept,
+        let cfg = crate::policy::AppPolicyConfig {
+            policy_mode: crate::policy::PolicyMode::AllowAllExcept,
             apps: vec!["Notes".to_string()],
             allow_full_screen_capture: true,
             agent_access_disabled: false,

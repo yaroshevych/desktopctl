@@ -3,7 +3,7 @@ use crate::automation::new_backend;
 use desktop_core::error::AppError;
 use serde_json::{Value, json};
 
-use crate::{daemon::window_target, platform};
+use crate::{platform, server::window_target};
 
 #[cfg(not(target_os = "linux"))]
 fn check_window_command_permission() -> Result<(), AppError> {

@@ -1,7 +1,7 @@
 use desktop_core::error::AppError;
 use serde_json::{Value, json};
 
-use crate::daemon::PRIVACY_OVERLAY_ACTIVE;
+use crate::server::PRIVACY_OVERLAY_ACTIVE;
 use crate::{overlay, trace};
 
 const DEFAULT_OVERLAY_AUTO_STOP_MS: u64 = 30_000;

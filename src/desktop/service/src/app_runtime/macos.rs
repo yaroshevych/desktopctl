@@ -8,14 +8,14 @@ use objc2_foundation::NSPoint;
 
 /// AppKit must service its main queue while the socket listener blocks on a
 /// worker. Overlay operations dispatch to this queue and wait for completion.
-pub(crate) fn run(config: crate::daemon::DaemonConfig) -> Result<(), AppError> {
+pub(crate) fn run(config: crate::server::DaemonConfig) -> Result<(), AppError> {
     let mtm = MainThreadMarker::new()
         .ok_or_else(|| AppError::backend_unavailable("daemon UI must run on main thread"))?;
     let app = NSApplication::sharedApplication(mtm);
     let _ = app.setActivationPolicy(NSApplicationActivationPolicy::Prohibited);
     let (tx, rx) = std::sync::mpsc::sync_channel(1);
     std::thread::Builder::new().name("daemon-listener".into()).spawn(move || {
-        let result = std::panic::catch_unwind(|| crate::daemon::run_blocking(config))
+        let result = std::panic::catch_unwind(|| crate::server::run_blocking(config))
             .unwrap_or_else(|_| Err(AppError::internal("daemon listener panicked")));
         let _ = tx.send(result);
         DispatchQueue::main().exec_async(|| {
