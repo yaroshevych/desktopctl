@@ -421,9 +421,8 @@ pub(crate) fn tokenize(
                         match tokenize_meta_for_window(prefetched, bounds.clone(), true, all) {
                             Ok(meta) => {
                                 speculative_bounds = Some(bounds);
-                                speculative_handle = Some(std::thread::spawn(move || {
-                                    vision::pipeline::tokenize_window(meta)
-                                }));
+                                speculative_handle =
+                                    Some(std::thread::spawn(move || tokenize_window_owned(meta)));
                                 trace::log(
                                     "active_window_tokenize:speculative_start source=prefetched",
                                 );
@@ -453,7 +452,7 @@ pub(crate) fn tokenize(
 
                 let strict_meta =
                     tokenize_meta_for_window(&strict_window, strict_bounds.clone(), true, all)?;
-                let run_strict = || vision::pipeline::tokenize_window(strict_meta.clone());
+                let run_strict = || tokenize_window_owned(strict_meta.clone());
 
                 let payload = if let (Some(handle), Some(bounds)) =
                     (speculative_handle, speculative_bounds)
@@ -497,7 +496,7 @@ pub(crate) fn tokenize(
                                                 true,
                                                 all,
                                             )?;
-                                            vision::pipeline::tokenize_window(meta)?
+                                            tokenize_window_owned(meta)?
                                         }
                                     } else {
                                         trace::log(
@@ -552,7 +551,7 @@ pub(crate) fn tokenize(
                     hint_snapshot_prefetch_rx = Some(reply_rx);
                 }
                 let meta = tokenize_meta_for_window(&resolved, bounds, false, all)?;
-                let payload = vision::pipeline::tokenize_window(meta)?;
+                let payload = tokenize_window_owned(meta)?;
                 (resolved, payload)
             };
             selected_text_pid = Some(frontmost_window.pid);
@@ -612,7 +611,7 @@ pub(crate) fn tokenize(
                     native_window_id: None,
                     capture_bounds: None,
                 };
-                let payload = vision::pipeline::tokenize_window(window_meta)?;
+                let payload = tokenize_window_owned(window_meta)?;
                 stage_done!("frontmost_tokenize");
                 payload
             } else if !all && let Some(bounds) = window_target::frontmost_window_bounds() {
@@ -633,7 +632,7 @@ pub(crate) fn tokenize(
                     native_window_id: None,
                     capture_bounds: None,
                 };
-                let payload = vision::pipeline::tokenize_window(window_meta)?;
+                let payload = tokenize_window_owned(window_meta)?;
                 stage_done!("frontmost_tokenize");
                 payload
             } else {
@@ -649,7 +648,7 @@ pub(crate) fn tokenize(
                 )?;
                 stage_done!("window_region_resolve");
                 let window_meta = tokenize_meta_for_window(&target, bounds, false, all)?;
-                let mut payload = vision::pipeline::tokenize_window(window_meta)?;
+                let mut payload = tokenize_window_owned(window_meta)?;
                 stage_done!("window_tokenize");
                 if let Some(first) = payload.windows.first_mut() {
                     first.window_ref = target.window_ref.clone();
@@ -671,7 +670,7 @@ pub(crate) fn tokenize(
             )?;
             stage_done!("window_region_resolve");
             let window_meta = tokenize_meta_for_window(&target, bounds, true, all)?;
-            let mut payload = vision::pipeline::tokenize_window(window_meta)?;
+            let mut payload = tokenize_window_owned(window_meta)?;
             stage_done!("window_tokenize");
             if let Some(first) = payload.windows.first_mut() {
                 first.window_ref = target.window_ref.clone();
@@ -1101,4 +1100,10 @@ mod tests {
         assert_eq!(meta.native_window_id, None);
         assert_eq!(meta.capture_bounds, None);
     }
+}
+
+fn tokenize_window_owned(
+    window_meta: vision::pipeline::TokenizeWindowMeta,
+) -> Result<desktop_core::protocol::TokenizePayload, desktop_core::error::AppError> {
+    vision::pipeline::tokenize_window(window_meta).map(std::sync::Arc::unwrap_or_clone)
 }

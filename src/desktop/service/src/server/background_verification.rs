@@ -251,13 +251,13 @@ fn semantic_fingerprint(target: &BackgroundInputTarget) -> Result<SemanticFinger
         capture_bounds: Some(bounds),
     })?;
     let mut elements = Vec::new();
-    for window in payload.windows {
-        for element in window.elements {
+    for window in &payload.windows {
+        for element in &window.elements {
             elements.push(format!(
                 "{}|{}|{}|{}|{}|{:.1},{:.1},{:.1},{:.1}",
                 element.source,
                 element.kind,
-                element.text.unwrap_or_default(),
+                element.text.as_deref().unwrap_or_default(),
                 element
                     .checked
                     .map(|value| format!("{value:?}"))

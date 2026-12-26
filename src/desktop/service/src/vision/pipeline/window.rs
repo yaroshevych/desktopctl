@@ -8,7 +8,7 @@ pub fn latest_frame_png() -> Result<Option<Arc<[u8]>>, AppError> {
     with_state(|state| state.latest_frame_png())
 }
 
-pub fn tokenize_window(window_meta: TokenizeWindowMeta) -> Result<TokenizePayload, AppError> {
+pub fn tokenize_window(window_meta: TokenizeWindowMeta) -> Result<Arc<TokenizePayload>, AppError> {
     tokenize_window_internal(window_meta, true)
 }
 
@@ -21,7 +21,7 @@ pub fn collect_ax_elements_fresh(
 pub(crate) fn tokenize_window_internal(
     window_meta: TokenizeWindowMeta,
     allow_cache: bool,
-) -> Result<TokenizePayload, AppError> {
+) -> Result<Arc<TokenizePayload>, AppError> {
     let tokenize_started = Instant::now();
     trace::log(format_args!(
         "pipeline:tokenize:start target_id={} native_window_id={:?} include_offscreen_ax={} allow_cache={}",
@@ -80,7 +80,7 @@ pub(crate) fn tokenize_window_internal(
                 window_meta.id,
                 tokenize_started.elapsed().as_millis()
             ));
-            return Ok((*cached_payload).clone());
+            return Ok(cached_payload);
         }
     }
     trace::log(format_args!(
@@ -183,21 +183,19 @@ pub(crate) fn tokenize_window_internal(
         }
     })?;
 
-    let payload = tokenize_from_snapshot(
+    let payload = Arc::new(tokenize_from_snapshot(
         capture.snapshot,
         &capture.image,
         capture.image_path.as_deref(),
         Some(window_meta.clone()),
         Some(ax_elements),
-    )?;
-    let payload_arc = std::sync::Arc::new(payload);
-    remember_all_tokenization(&window_meta, &payload_arc)?;
+    )?);
+    remember_all_tokenization(&window_meta, &payload)?;
     if allow_cache && !window_meta.include_offscreen_ax {
         with_state(|state| {
-            state.update_tokenize_cache(cache_key, fingerprint, std::sync::Arc::clone(&payload_arc))
+            state.update_tokenize_cache(cache_key, fingerprint, Arc::clone(&payload))
         })?;
     }
-    let payload = std::sync::Arc::try_unwrap(payload_arc).unwrap_or_else(|arc| (*arc).clone());
     let total_elapsed = tokenize_started.elapsed().as_millis();
     trace::log(format_args!(
         "pipeline:tokenize:done target_id={} total_ms={} elements={}",
