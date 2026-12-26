@@ -1,4 +1,3 @@
-
 use super::{
     is_semantic_targeting_failure, menu_click_shortcut_hint, menu_discovery_hint_for_command,
     menu_discovery_hint_message, menu_list_usage_hints, render_markdown_response, render_response,

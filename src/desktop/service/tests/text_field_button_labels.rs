@@ -7,7 +7,7 @@ use std::{fs, path::PathBuf};
 use desktop_core::protocol::Bounds;
 use desktopctld::vision::{
     metal_pipeline, ocr,
-    text_group::{self, TextBox, group_words_into_lines, split_wide_textbox, tighten_to_content},
+    text_group::{TextBox, group_words_into_lines, split_wide_textbox, tighten_to_content},
     tokenize_boxes::{self, DetectedControl},
 };
 use image::ImageReader;
